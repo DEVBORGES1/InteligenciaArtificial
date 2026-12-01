@@ -1,0 +1,68 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+import { z } from 'zod';
+
+// Single `.env` at the monorepo root, shared by api and web (web only reads VITE_*).
+const rootEnvPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../.env');
+dotenv.config({ path: rootEnvPath, quiet: true });
+
+const emptyToUndefined = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+
+const optionalString = z.preprocess(emptyToUndefined, z.string().min(1).optional());
+const optionalUrl = z.preprocess(emptyToUndefined, z.url().optional());
+
+export const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  API_PORT: z.coerce.number().int().min(1).max(65535).default(3333),
+  CORS_ORIGINS: z
+    .string()
+    .default('http://localhost:5173')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    ),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(120),
+
+  // Integrations are optional during Sprint 0 and become required by the
+  // features that depend on them (validated where they are used).
+  SUPABASE_URL: optionalUrl,
+  SUPABASE_SERVICE_ROLE_KEY: optionalString,
+  SUPABASE_STORAGE_BUCKET: z.string().min(1).default('sources'),
+
+  GEMINI_API_KEY: optionalString,
+  GEMINI_CHAT_MODEL: z.string().min(1).default('gemini-3.8-flash'),
+  GEMINI_EMBEDDING_MODEL: z.string().min(1).default('gemini-embedding-2'),
+  GEMINI_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(128).max(2000).default(768),
+
+  MAX_UPLOAD_SIZE_MB: z.coerce.number().positive().max(100).default(20),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+export function parseEnv(source: NodeJS.ProcessEnv): Env {
+  const result = envSchema.safeParse(source);
+  if (!result.success) {
+    // Only variable names and messages are printed — never values.
+    const issues = result.error.issues
+      .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
+      .join('\n');
+    throw new Error(`Invalid environment configuration:\n${issues}`);
+  }
+  return result.data;
+}
+
+export const env = parseEnv(process.env);
+
+/** Reports which external integrations are configured, without exposing values. */
+export function integrationStatus(config: Env = env) {
+  return {
+    supabase: Boolean(config.SUPABASE_URL && config.SUPABASE_SERVICE_ROLE_KEY),
+    gemini: Boolean(config.GEMINI_API_KEY),
+  };
+}
