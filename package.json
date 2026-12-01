@@ -1,0 +1,38 @@
+{
+  "name": "docsense-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DOCSENSE AI — Transforme seus materiais em conhecimento.",
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c red,white \"npm run dev -w @docsense/api\" \"npm run dev -w @docsense/web\"",
+    "dev:api": "npm run dev -w @docsense/api",
+    "dev:web": "npm run dev -w @docsense/web",
+    "build": "npm run build -w @docsense/api && npm run build -w @docsense/web",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.0.7",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

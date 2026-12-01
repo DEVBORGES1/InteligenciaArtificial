@@ -1,0 +1,3 @@
+-- DOCSENSE AI — seed de desenvolvimento.
+-- Intencionalmente vazio na Sprint 0. Dados demonstrativos (Sprint 10) serão
+-- identificados como tais e nunca apresentados como dados reais de usuário.
