@@ -1,0 +1,39 @@
+import {
+  ChartColumn,
+  ClipboardCheck,
+  History,
+  Layers,
+  LayoutDashboard,
+  Library,
+  Settings,
+  type LucideIcon,
+} from 'lucide-react';
+
+export interface NavItem {
+  label: string;
+  to: string;
+  icon: LucideIcon;
+}
+
+export const ROUTES = {
+  dashboard: '/',
+  materials: '/materiais',
+  flashcards: '/flashcards',
+  quizzes: '/simulados',
+  performance: '/desempenho',
+  history: '/historico',
+  settings: '/configuracoes',
+} as const;
+
+export const PRIMARY_NAV: NavItem[] = [
+  { label: 'Dashboard', to: ROUTES.dashboard, icon: LayoutDashboard },
+  { label: 'Meus materiais', to: ROUTES.materials, icon: Library },
+  { label: 'Flashcards', to: ROUTES.flashcards, icon: Layers },
+  { label: 'Simulados', to: ROUTES.quizzes, icon: ClipboardCheck },
+  { label: 'Desempenho', to: ROUTES.performance, icon: ChartColumn },
+  { label: 'Histórico', to: ROUTES.history, icon: History },
+];
+
+export const SECONDARY_NAV: NavItem[] = [
+  { label: 'Configurações', to: ROUTES.settings, icon: Settings },
+];
