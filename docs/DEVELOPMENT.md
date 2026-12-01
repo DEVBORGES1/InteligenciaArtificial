@@ -1,0 +1,68 @@
+# Acompanhamento de desenvolvimento — DOCSENSE AI
+
+## Sprint atual
+
+**Sprint 0 — Planejamento e preparação: CONCLUÍDO** (aguardando aprovação para iniciar a Sprint 1)
+
+## Roadmap
+
+| Sprint | Tema                        | Meta            | Status    |
+| ------ | --------------------------- | --------------- | --------- |
+| 0      | Planejamento e preparação   | A               | CONCLUÍDO |
+| 1      | Design system e dashboard   | A               | PENDENTE  |
+| 2      | Supabase e autenticação     | A               | PENDENTE  |
+| 3      | Gerenciamento de documentos | A               | PENDENTE  |
+| 4      | Motor RAG                   | A               | PENDENTE  |
+| 5      | Tutor de IA                 | A               | PENDENTE  |
+| 6      | Materiais de aprendizagem   | A (parcial) / B | PENDENTE  |
+| 7      | Simulados inteligentes      | A (parcial) / B | PENDENTE  |
+| 8      | Desempenho e personalização | B               | PENDENTE  |
+| 9      | Testes e segurança          | B               | PENDENTE  |
+| 10     | Finalização e apresentação  | B               | PENDENTE  |
+
+## Concluído
+
+### Sprint 0
+
+- Monorepo com npm workspaces (`apps/web`, `apps/api`) e estrutura de pastas da especificação
+- TypeScript strict compartilhado (`tsconfig.base.json`)
+- ESLint 10 (flat config, typescript-eslint, regras React Hooks/Refresh no web) + Prettier
+- `.env.example` único na raiz; validação de ambiente com Zod no backend
+- API Express 5: `createApp()`, Helmet, CORS com allowlist, rate limit global, limite de JSON, logs Pino enxutos com redação, handler de erros central, 404 padronizado, shutdown gracioso
+- `GET /api/v1/health` com estado das integrações (sem expor valores)
+- Web Vite 8 + React 19 + Tailwind 4 com tokens da paleta; proxy `/api` → API; cliente HTTP `services/api.ts`
+- Tela de bootstrap que consulta a API real e mostra o estado das integrações
+- Testes Vitest/Supertest da API (10)
+- Documentação: README, PRD, ARCHITECTURE, ERD (proposta), API, DEVELOPMENT
+
+## Pendente (próximas sprints)
+
+- Sprint 1: layout com sidebar, cabeçalho, dashboard, páginas (materiais, flashcards, simulados, desempenho, histórico, configurações), componentes reutilizáveis, estados vazios, skeletons, toasts, React Router, Lucide
+- Testes de frontend (Vitest + Testing Library) — a introduzir na Sprint 1 junto com os primeiros componentes
+- CI (GitHub Actions executando `npm run check`) — sugerido, ainda não configurado
+
+## Problemas conhecidos
+
+- **TypeScript fixado em 6.0.x:** `typescript-eslint` 8.74 aceita TS `< 6.1`. Atualizar para TS 7 só quando houver suporte.
+- **Integrações sem credenciais:** Supabase e Gemini não configurados neste ambiente; obrigatórios a partir das Sprints 2 e 4.
+- **Autor dos commits:** no ambiente de desenvolvimento em nuvem, o Git está configurado com um autor genérico. Ajustar `git config user.name/user.email` antes de publicar, se necessário.
+
+## Próximas tarefas
+
+1. Aprovação da Sprint 0
+2. Sprint 1 — design system e dashboard navegável (dados demonstrativos claramente identificados)
+
+## Como executar
+
+```bash
+nvm use            # Node 22
+npm install
+cp .env.example .env
+npm run dev        # API :3333 e web :5173
+```
+
+Validação completa (formatação, lint, tipos, testes e build):
+
+```bash
+npm run check
+```
