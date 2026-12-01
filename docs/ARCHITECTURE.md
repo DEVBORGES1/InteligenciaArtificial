@@ -70,14 +70,63 @@ src/
 
 ```
 src/
-  components/{layout,dashboard,notebooks,sources,chat,study,flashcards,quizzes,analytics}
-  pages/ hooks/ contexts/ services/ types/ lib/ assets/
+  App.tsx          providers (modo demonstração, toasts) + RouterProvider
+  routes.tsx       árvore de rotas (React Router 8, data mode)
+  components/
+    ui/            design system: Button, Card/SectionCard, Badge/DemoBadge, EmptyState,
+                   Skeleton, Dialog, SearchInput, Switch, PageHeader, StatCard, Meter, Toaster
+    layout/        AppLayout, Sidebar, MobileNav, Topbar, DemoBanner, nav-items (rotas)
+    dashboard/ notebooks/ sources/   componentes de domínio
+    chat/ study/ flashcards/ quizzes/ analytics/   (sprints seguintes)
+  pages/           uma página por rota
+  contexts/        contextos + providers (demo mode, toasts)
+  hooks/           useWorkspaceData, useDemoMode, useToast, useApiHealth, useLayout
+  lib/             cn, format (pt-BR), labels, workspace (cálculo de indicadores), demo-data
+  services/        cliente HTTP da API
+  types/           view models do domínio
+  test/            setup do Vitest e helper renderApp
 ```
 
 - `services/api.ts`: cliente HTTP único que interpreta o envelope `{ data } / { error }` e lança `ApiError`.
 - `lib/env.ts`: apenas configuração pública (`VITE_*`).
-- Tailwind CSS 4 com tokens da identidade visual em `index.css` (`@theme`).
+- Tailwind CSS 4 com tokens da identidade visual em `index.css` (`@theme`); fonte Inter servida localmente (`@fontsource-variable/inter`).
 - Alias `@/` → `src/`.
+
+### Rotas
+
+| Rota             | Página                                           |
+| ---------------- | ------------------------------------------------ |
+| `/`              | Dashboard                                        |
+| `/materiais`     | Meus materiais (aceita `?q=` da pesquisa global) |
+| `/flashcards`    | Flashcards                                       |
+| `/simulados`     | Simulados                                        |
+| `/desempenho`    | Desempenho                                       |
+| `/historico`     | Histórico                                        |
+| `/configuracoes` | Configurações                                    |
+| `*`              | 404                                              |
+
+### Dados reais × dados demonstrativos
+
+Todas as páginas leem dados por um único ponto: `useWorkspaceData()`.
+
+- **Modo real (padrão):** registros do usuário. Até a integração com o Supabase (Sprint 2) não há persistência, então as páginas exibem seus estados vazios. Na Sprint 2 esse hook passa a consumir a API.
+- **Modo demonstração (opcional, em Configurações):** registros fictícios de `lib/demo-data.ts`, com `isDemo: true`. A interface exibe um banner global e um selo **Demo** em cada seção alimentada por eles. A preferência fica no `localStorage` do navegador.
+- Os indicadores (cadernos, fontes, flashcards, taxa de acerto…) são **sempre calculados** a partir dos registros por `computeStats()` — nunca digitados.
+
+### Design system
+
+| Token                               | Valor                 | Uso                                 |
+| ----------------------------------- | --------------------- | ----------------------------------- |
+| `surface`                           | `#101010`             | Fundo principal                     |
+| `sidebar`                           | `#171717`             | Sidebar, diálogos                   |
+| `card`                              | `#202020`             | Cards                               |
+| `border`                            | `#303030`             | Bordas                              |
+| `primary`                           | `#AD1700`             | Ações principais                    |
+| `primary-light`                     | `#E04435`             | Destaques, foco, ícones             |
+| `fg` / `muted`                      | `#F5F5F5` / `#A1A1AA` | Texto principal / secundário        |
+| `success` `warning` `danger` `info` | —                     | Estados; sempre com ícone ou rótulo |
+
+Animações sutis (`fade-in`, `slide-up`, `shimmer` dos skeletons) respeitam `prefers-reduced-motion`.
 
 ## 4. Autenticação e autorização (planejado — Sprint 2)
 

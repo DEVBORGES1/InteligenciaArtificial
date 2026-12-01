@@ -2,14 +2,14 @@
 
 ## Sprint atual
 
-**Sprint 0 — Planejamento e preparação: CONCLUÍDO** (aguardando aprovação para iniciar a Sprint 1)
+**Sprint 1 — Design system e dashboard: CONCLUÍDO** (aguardando aprovação para iniciar a Sprint 2)
 
 ## Roadmap
 
 | Sprint | Tema                        | Meta            | Status    |
 | ------ | --------------------------- | --------------- | --------- |
 | 0      | Planejamento e preparação   | A               | CONCLUÍDO |
-| 1      | Design system e dashboard   | A               | PENDENTE  |
+| 1      | Design system e dashboard   | A               | CONCLUÍDO |
 | 2      | Supabase e autenticação     | A               | PENDENTE  |
 | 3      | Gerenciamento de documentos | A               | PENDENTE  |
 | 4      | Motor RAG                   | A               | PENDENTE  |
@@ -35,22 +35,37 @@
 - Testes Vitest/Supertest da API (10)
 - Documentação: README, PRD, ARCHITECTURE, ERD (proposta), API, DEVELOPMENT
 
+### Sprint 1
+
+- Design system: tokens de cor/raio/animação, fonte Inter local, componentes em `components/ui`
+- Layout: sidebar fixa (desktop), drawer com Esc/overlay (mobile), topbar com pesquisa global e "Adicionar material", link "Pular para o conteúdo"
+- React Router 8 com 7 páginas + 404 e item ativo destacado (`aria-current`)
+- Dashboard: boas-vindas, indicadores, cadernos recentes, atividades recentes, atalhos para tutor e ferramentas
+- Páginas Meus materiais (filtro por `?q=`), Flashcards, Simulados, Desempenho (lista de assuntos para revisar), Histórico, Configurações (modo demonstração + estado real da API)
+- Estados vazios em todas as páginas; skeleton no estado do sistema; toasts de sucesso/erro/info
+- Modo demonstração opcional e sinalizado (banner + selos "Demo"); desligado por padrão
+- Diálogo "Adicionar material" com o envio desabilitado e sinalizado "Em breve" (sem simular upload)
+- Testes de frontend: 32 (Vitest + Testing Library) e verificação no Chromium em 1440px e 375px
+
 ## Pendente (próximas sprints)
 
-- Sprint 1: layout com sidebar, cabeçalho, dashboard, páginas (materiais, flashcards, simulados, desempenho, histórico, configurações), componentes reutilizáveis, estados vazios, skeletons, toasts, React Router, Lucide
-- Testes de frontend (Vitest + Testing Library) — a introduzir na Sprint 1 junto com os primeiros componentes
+- Sprint 2: Supabase (projeto, migrations, pgvector, RLS, Storage), login/cadastro/logout, CRUD de cadernos e `useWorkspaceData` consumindo a API
+- Botões "Novo caderno" e "Adicionar material" passam a funcionar nas Sprints 2 e 3
+- Gráfico de evolução de desempenho (Recharts) — Sprint 8, quando houver histórico de tentativas
+- Página de detalhe do caderno (fontes + tutor) — Sprints 3 e 5
 - CI (GitHub Actions executando `npm run check`) — sugerido, ainda não configurado
 
 ## Problemas conhecidos
 
 - **TypeScript fixado em 6.0.x:** `typescript-eslint` 8.74 aceita TS `< 6.1`. Atualizar para TS 7 só quando houver suporte.
 - **Integrações sem credenciais:** Supabase e Gemini não configurados neste ambiente; obrigatórios a partir das Sprints 2 e 4.
+- **Hospedagem do frontend:** por ser SPA com rotas no cliente, o servidor de produção precisa redirecionar rotas desconhecidas para `index.html` (configurar na Sprint 10).
 - **Autor dos commits:** no ambiente de desenvolvimento em nuvem, o Git está configurado com um autor genérico. Ajustar `git config user.name/user.email` antes de publicar, se necessário.
 
 ## Próximas tarefas
 
-1. Aprovação da Sprint 0
-2. Sprint 1 — design system e dashboard navegável (dados demonstrativos claramente identificados)
+1. Aprovação da Sprint 1
+2. Sprint 2 — Supabase e autenticação (requer um projeto Supabase)
 
 ## Como executar
 
