@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+
+/* DOCSENSE AI design tokens (palette from the product spec). Expanded in Sprint 1. */
+@theme {
+  --color-surface: #101010;
+  --color-sidebar: #171717;
+  --color-card: #202020;
+  --color-border: #303030;
+  --color-primary: #ad1700;
+  --color-primary-light: #e04435;
+  --color-fg: #f5f5f5;
+  --color-muted: #a1a1aa;
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-surface text-fg font-sans antialiased;
+  }
+}
