@@ -132,7 +132,7 @@ Animações sutis (`fade-in`, `slide-up`, `shimmer` dos skeletons) respeitam `pr
 
 1. O frontend autentica com **Supabase Auth** (chave pública anon/publishable) e obtém o access token (JWT).
 2. Cada chamada à API envia `Authorization: Bearer <token>`.
-3. O middleware `requireAuth` valida o token junto ao Supabase e injeta `req.user`.
+3. O middleware `requireAuth` valida o token (assinatura ES256 conferida localmente com a JWKS do projeto, via `auth.getClaims`) e injeta `req.auth` com o usuário e um cliente Supabase que carrega o token dele. Falha de rede até o Supabase responde 503, nunca 401.
 4. **Defesa em profundidade:**
    - Operações sobre dados do usuário usam um cliente Supabase **com o token do usuário**, de modo que o **RLS** é aplicado pelo próprio banco.
    - Os serviços também verificam a propriedade do recurso (ex.: o caderno pertence a `req.user.id`) antes de agir — nunca confiam apenas em IDs vindos do cliente.

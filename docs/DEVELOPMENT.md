@@ -2,7 +2,7 @@
 
 ## Sprint atual
 
-**Sprint 1 — Design system e dashboard: CONCLUÍDO** (aguardando aprovação para iniciar a Sprint 2)
+**Sprint 2 — Supabase e autenticação: CONCLUÍDO** (branch `feat/auth-and-notebooks`, aguardando revisão)
 
 ## Roadmap
 
@@ -10,7 +10,7 @@
 | ------ | --------------------------- | --------------- | --------- |
 | 0      | Planejamento e preparação   | A               | CONCLUÍDO |
 | 1      | Design system e dashboard   | A               | CONCLUÍDO |
-| 2      | Supabase e autenticação     | A               | PENDENTE  |
+| 2      | Supabase e autenticação     | A               | CONCLUÍDO |
 | 3      | Gerenciamento de documentos | A               | PENDENTE  |
 | 4      | Motor RAG                   | A               | PENDENTE  |
 | 5      | Tutor de IA                 | A               | PENDENTE  |
@@ -56,16 +56,37 @@ Funções puras, testadas, ainda **não ligadas a rotas**:
 - `utils/url-guard.ts`: proteção SSRF (apenas http/https, sem credenciais, bloqueia IPs privados/loopback/link-local e DNS que resolve para eles)
 - Pendente: busca/leitura de URL (fetch com limite de tamanho, timeout e revalidação de redirects), extração de HTML
 
-### Banco de dados (início da Sprint 2)
+### Sprint 2
+
+Banco:
 
 - Migrations em `supabase/migrations/`: tabelas do ERD, pgvector (768 dimensões, HNSW), `match_document_chunks`, RLS em todas as tabelas e bucket privado `sources`
 - Aplicadas no projeto Supabase **JVProject**; isolamento entre usuários, gabarito oculto e busca vetorial verificados no banco real
 - `.gitattributes` com `eol=lf` (checkout no Windows gerava CRLF e quebrava `format:check`)
 
+API:
+
+- `requireAuth`: valida o access token do Supabase (ES256 via JWKS, `auth.getClaims`); falha de rede vira 503, nunca 401
+- Cliente Supabase **com o token do usuário** em cada requisição: o RLS do banco é a barreira final
+- CRUD `/notebooks` com Zod (`strictObject`: o cliente não escolhe `user_id`), erros do PostgREST mapeados para respostas seguras
+- Testes: auth (token ausente, esquema inválido, Supabase fora, token não-authenticated) e CRUD com repositório simulado — 70 testes na API
+
+Web:
+
+- Supabase Auth (PKCE) com e-mail e senha: entrar, criar conta (com confirmação por e-mail), esqueci a senha, redefinir senha, sair
+- Rotas protegidas (`RequireAuth`/`PublicOnly`), retorno à página de origem após o login, tela de configuração quando faltam as variáveis
+- `apiRequest` envia o token; um 401 da API encerra a sessão local
+- Cadernos reais: criar, editar e excluir (com confirmação), estados de carregamento e erro com "Tentar novamente"; indicadores e atividades do dashboard derivados dos dados reais
+- Sidebar e Configurações mostram o usuário e permitem sair
+- Testes: 55 no web (fluxos de auth com sessão simulada e CRUD com API em memória)
+
+Verificação de ponta a ponta no JVProject (API + navegador, usuários de teste removidos depois): login, senha errada, criar/renomear/excluir caderno, sessão mantida ao recarregar, logout; usuário B recebe 404 nos cadernos de A; tokens adulterados (assinatura, `sub`, `alg: none`) recusados.
+
 ## Pendente (próximas sprints)
 
-- Sprint 2: Supabase (projeto, migrations, pgvector, RLS, Storage), login/cadastro/logout, CRUD de cadernos e `useWorkspaceData` consumindo a API
-- Botões "Novo caderno" e "Adicionar material" passam a funcionar nas Sprints 2 e 3
+- "Adicionar material" passa a funcionar na Sprint 3 (upload, Storage e processamento)
+- `GET /dashboard` agregado no backend — Sprint 8 (hoje os indicadores são derivados no frontend)
+- Perfil editável (nome/avatar) — ainda não há tela; o nome vem do cadastro
 - Gráfico de evolução de desempenho (Recharts) — Sprint 8, quando houver histórico de tentativas
 - Página de detalhe do caderno (fontes + tutor) — Sprints 3 e 5
 - CI (GitHub Actions executando `npm run check`) — sugerido, ainda não configurado
@@ -73,14 +94,17 @@ Funções puras, testadas, ainda **não ligadas a rotas**:
 ## Problemas conhecidos
 
 - **TypeScript fixado em 6.0.x:** `typescript-eslint` 8.74 aceita TS `< 6.1`. Atualizar para TS 7 só quando houver suporte.
-- **Integrações sem credenciais:** Supabase e Gemini não configurados neste ambiente; obrigatórios a partir das Sprints 2 e 4.
+- **Integrações:** Supabase configurado (JVProject); Gemini ainda sem chave (obrigatório a partir da Sprint 4).
+- **E-mails do Supabase:** o SMTP padrão do Supabase tem limite baixo de envios por hora (confirmação e redefinição de senha). Para uso real, configurar um SMTP próprio no painel.
+- **Bundle do frontend:** o build avisa que o chunk principal passou de 500 kB (supabase-js). Dividir rotas com `lazy` quando houver mais páginas.
 - **Hospedagem do frontend:** por ser SPA com rotas no cliente, o servidor de produção precisa redirecionar rotas desconhecidas para `index.html` (configurar na Sprint 10).
 - **Autor dos commits:** no ambiente de desenvolvimento em nuvem, o Git está configurado com um autor genérico. Ajustar `git config user.name/user.email` antes de publicar, se necessário.
 
 ## Próximas tarefas
 
-1. Aprovação da Sprint 1
-2. Sprint 2 — Supabase e autenticação (requer um projeto Supabase)
+1. Revisar e aprovar a Sprint 2
+2. No painel do Supabase (Authentication → URL Configuration): `Site URL` = `http://localhost:5173` e incluir `http://localhost:5173/**` em Redirect URLs (links de confirmação e de redefinição de senha)
+3. Sprint 3 — Gerenciamento de documentos (precisa de `SUPABASE_SERVICE_ROLE_KEY` no `.env`)
 
 ## Como executar
 
