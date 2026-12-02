@@ -2,14 +2,14 @@
 
 ## Sprint atual
 
-**Sprint 0 — Planejamento e preparação: CONCLUÍDO** (aguardando aprovação para iniciar a Sprint 1)
+**Sprint 1 — Design system e dashboard: CONCLUÍDO** (branch `feat/sprint-1-design-system`, aguardando revisão). Sprint 2 depende de credenciais do Supabase.
 
 ## Roadmap
 
 | Sprint | Tema                        | Meta            | Status    |
 | ------ | --------------------------- | --------------- | --------- |
 | 0      | Planejamento e preparação   | A               | CONCLUÍDO |
-| 1      | Design system e dashboard   | A               | PENDENTE  |
+| 1      | Design system e dashboard   | A               | CONCLUÍDO |
 | 2      | Supabase e autenticação     | A               | PENDENTE  |
 | 3      | Gerenciamento de documentos | A               | PENDENTE  |
 | 4      | Motor RAG                   | A               | PENDENTE  |
@@ -35,10 +35,18 @@
 - Testes Vitest/Supertest da API (10)
 - Documentação: README, PRD, ARCHITECTURE, ERD (proposta), API, DEVELOPMENT
 
+### Sprint 1
+
+- React Router 7 com `AppShell` (sidebar fixa no desktop, menu recolhível no mobile) e rotas: dashboard, materiais, flashcards, simulados, desempenho, histórico, configurações, 404
+- Componentes reutilizáveis em `components/ui`: Button, Card, Skeleton, EmptyState, Toast (provider + `useToast`), DemoBadge
+- Dashboard com **dados demonstrativos** (`lib/demo-data.ts`), sempre sinalizados com `DemoBadge`; "Novo caderno" apenas avisa que depende da Sprint 2
+- Páginas sem backend mostram estado vazio honesto; Configurações exibe o estado real das integrações via `/health`
+- Testes de frontend (Vitest + Testing Library + jsdom): 5 testes de rotas e navegação
+- `.gitattributes` com `eol=lf` (checkout no Windows gerava CRLF e quebrava `format:check`)
+
 ## Pendente (próximas sprints)
 
-- Sprint 1: layout com sidebar, cabeçalho, dashboard, páginas (materiais, flashcards, simulados, desempenho, histórico, configurações), componentes reutilizáveis, estados vazios, skeletons, toasts, React Router, Lucide
-- Testes de frontend (Vitest + Testing Library) — a introduzir na Sprint 1 junto com os primeiros componentes
+- Sprint 2 em diante: ver tabela do roadmap
 - CI (GitHub Actions executando `npm run check`) — sugerido, ainda não configurado
 
 ## Problemas conhecidos
@@ -49,8 +57,9 @@
 
 ## Próximas tarefas
 
-1. Aprovação da Sprint 0
-2. Sprint 1 — design system e dashboard navegável (dados demonstrativos claramente identificados)
+1. Revisar e aprovar a Sprint 1
+2. Fornecer projeto Supabase (URL, chaves) para iniciar a Sprint 2
+3. Trabalho possível sem banco: processadores de documentos e chunking (Sprint 3/4), com testes unitários
 
 ## Como executar
 
