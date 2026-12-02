@@ -14,6 +14,8 @@ export interface SourceDto {
   sizeBytes: number | null;
   pageCount: number | null;
   chunkCount: number;
+  /** Chunks with an embedding. Below chunkCount: the source needs reprocessing to be searchable. */
+  embeddedCount: number;
   errorMessage: string | null;
   processedAt: string | null;
   createdAt: string;
@@ -56,3 +58,6 @@ export function validateFile(file: File): string | null {
 
 export const isInProgress = (source: SourceDto) =>
   source.status === 'pending' || source.status === 'processing';
+
+export const needsReindex = (source: SourceDto) =>
+  source.status === 'ready' && source.embeddedCount < source.chunkCount;

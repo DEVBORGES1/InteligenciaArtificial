@@ -46,6 +46,7 @@ export function createFakeNotebooksApi(
       sizeBytes: null,
       pageCount: null,
       chunkCount: 0,
+      embeddedCount: 0,
       errorMessage: null,
       processedAt: null,
       createdAt: at,
@@ -59,6 +60,31 @@ export function createFakeNotebooksApi(
     const method = (init.method ?? 'GET').toUpperCase();
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : {};
 
+    const search = /\/notebooks\/([^/]+)\/search$/.exec(url.pathname);
+    if (search) {
+      // Fake relevance: every indexed source "matches" unless the query mentions "bolo".
+      const candidates = sources.filter(
+        (source) =>
+          source.notebookId === search[1] &&
+          source.embeddedCount > 0 &&
+          (!body.sourceIds || body.sourceIds.includes(source.id)),
+      );
+      const results = /bolo/i.test(body.query)
+        ? []
+        : candidates.map((source, index) => ({
+            chunkId: `chunk-${source.id}`,
+            sourceId: source.id,
+            sourceTitle: source.title,
+            sourceType: source.type,
+            chunkIndex: 0,
+            content: `Trecho de ${source.title} sobre ${body.query}`,
+            pageNumber: source.type === 'pdf' ? 2 : null,
+            slideNumber: source.type === 'pptx' ? 1 : null,
+            similarity: 0.8 - index * 0.05,
+          }));
+      return json(200, { data: { query: body.query.trim(), results } });
+    }
+
     const notebookSources = /\/notebooks\/([^/]+)\/sources(\/url)?$/.exec(url.pathname);
     if (notebookSources) {
       const [, notebookId, isUrl] = notebookSources;
@@ -67,7 +93,7 @@ export function createFakeNotebooksApi(
         // Jobs queued before this listing have "finished".
         sources = sources.map((source) =>
           source.notebookId === notebookId && source.status === 'pending'
-            ? { ...source, status: 'ready', chunkCount: 3 }
+            ? { ...source, status: 'ready', chunkCount: 3, embeddedCount: 3 }
             : source,
         );
         return json(200, { data: sources.filter((source) => source.notebookId === notebookId) });

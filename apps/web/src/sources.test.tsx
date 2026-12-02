@@ -28,6 +28,7 @@ const FAILED: SourceDto = {
   sizeBytes: 2048,
   pageCount: null,
   chunkCount: 0,
+  embeddedCount: 0,
   errorMessage: 'O PDF não contém texto extraível (PDFs escaneados não são suportados).',
   processedAt: null,
   createdAt: '2026-12-01T10:00:00.000Z',

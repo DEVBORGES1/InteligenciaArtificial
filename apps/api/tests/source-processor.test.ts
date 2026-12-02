@@ -3,10 +3,16 @@ import { sourcesRepository, type SourceRecord } from '../src/repositories/source
 import { processSource } from '../src/services/sources/source-processor.js';
 import { sourceStorage } from '../src/services/sources/storage.js';
 import { fetchPublicPage } from '../src/services/sources/url-fetcher.js';
+import { embedTexts } from '../src/services/ai/gemini-embeddings.js';
+import { AppError } from '../src/utils/app-error.js';
 
 vi.mock('../src/config/supabase.js', () => ({ createUserClient: vi.fn(() => ({ fake: 'db' })) }));
 vi.mock('../src/services/sources/storage.js', () => ({ sourceStorage: { download: vi.fn() } }));
 vi.mock('../src/services/sources/url-fetcher.js', () => ({ fetchPublicPage: vi.fn() }));
+vi.mock('../src/services/ai/gemini-embeddings.js', () => ({
+  embedTexts: vi.fn(async (texts: string[]) => texts.map(() => [0.1, 0.2])),
+  toPgVector: (vector: number[]) => `[${vector.join(',')}]`,
+}));
 vi.mock('../src/repositories/sources.repository.js', () => ({
   sourcesRepository: { findRecord: vi.fn(), update: vi.fn(), replaceChunks: vi.fn() },
 }));
@@ -39,8 +45,16 @@ describe('processSource', () => {
     await processSource(job);
 
     expect(repo.update.mock.calls[0]![2]).toEqual({ status: 'processing', error_message: null });
-    const chunks = repo.replaceChunks.mock.calls[0]![2];
+    const [, , chunks, vectors] = repo.replaceChunks.mock.calls[0]!;
     expect(chunks.length).toBeGreaterThan(1);
+    // One document embedding per chunk, titled with the source name.
+    expect(vectors).toHaveLength(chunks.length);
+    expect(vectors[0]).toBe('[0.1,0.2]');
+    expect(vi.mocked(embedTexts)).toHaveBeenCalledWith(
+      chunks.map((chunk) => chunk.content),
+      'RETRIEVAL_DOCUMENT',
+      { title: 'notas.txt' },
+    );
     expect(lastUpdate()).toMatchObject({ status: 'ready', page_count: null });
   });
 
@@ -90,6 +104,22 @@ describe('processSource', () => {
       status: 'ready',
       title: 'Células',
       metadata: { finalUrl: url },
+    });
+  });
+
+  it('fails the source with a readable message when the AI is unavailable', async () => {
+    repo.findRecord.mockResolvedValue(FILE);
+    vi.mocked(sourceStorage.download).mockResolvedValue(Buffer.from('Texto da aula.'));
+    vi.mocked(embedTexts).mockRejectedValueOnce(
+      new AppError(503, 'SERVICE_UNAVAILABLE', 'Limite de uso da IA atingido.'),
+    );
+
+    await processSource(job);
+
+    expect(repo.replaceChunks).not.toHaveBeenCalled();
+    expect(lastUpdate()).toEqual({
+      status: 'failed',
+      error_message: 'Não foi possível processar a fonte. Tente reprocessar.',
     });
   });
 

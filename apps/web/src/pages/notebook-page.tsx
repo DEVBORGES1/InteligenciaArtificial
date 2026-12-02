@@ -2,6 +2,7 @@ import { ArrowLeft, FileStack, Pencil, Trash2 } from 'lucide-react';
 import { useParams } from 'react-router';
 import { ROUTES } from '@/components/layout/nav-items';
 import { NotebooksLoadError } from '@/components/notebooks/notebooks-load-state';
+import { NotebookSearch } from '@/components/search/notebook-search';
 import { SourceList } from '@/components/sources/source-list';
 import { SourceUploader } from '@/components/sources/source-uploader';
 import { Button, ButtonLink } from '@/components/ui/button';
@@ -70,6 +71,19 @@ function NotebookDetail({ notebook }: { notebook: NotebookSummary }) {
           </>
         }
       />
+
+      <SectionCard
+        className="min-w-0"
+        titleId="search-title"
+        title="Buscar nos materiais"
+        description="Encontre trechos pelo significado, não só pelas palavras exatas."
+      >
+        {sources.status === 'ready' ? (
+          <NotebookSearch notebookId={notebook.id} sources={sources.sources} />
+        ) : (
+          <Skeleton className="h-10 w-full" />
+        )}
+      </SectionCard>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
         <SectionCard

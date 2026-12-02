@@ -45,6 +45,10 @@ export const envSchema = z.object({
   GEMINI_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(128).max(2000).default(768),
 
   MAX_UPLOAD_SIZE_MB: z.coerce.number().positive().max(100).default(20),
+
+  // Busca semântica (RAG): trechos devolvidos e similaridade mínima (cosseno, 0–1).
+  RAG_MATCH_COUNT: z.coerce.number().int().min(1).max(50).default(8),
+  RAG_MIN_SIMILARITY: z.coerce.number().min(0).max(1).default(0.6),
 });
 
 export type Env = z.infer<typeof envSchema>;
