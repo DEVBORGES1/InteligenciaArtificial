@@ -47,6 +47,21 @@
 - Diálogo "Adicionar material" com o envio desabilitado e sinalizado "Em breve" (sem simular upload)
 - Testes de frontend: 32 (Vitest + Testing Library) e verificação no Chromium em 1440px e 375px
 
+### Trabalho antecipado das Sprints 3/4 (sem banco)
+
+Funções puras, testadas, ainda **não ligadas a rotas**:
+
+- `processors/`: extração de PDF (por página), DOCX, PPTX (por slide), TXT/MD; erros sanitizados via `AppError`
+- `services/documents/chunker.ts`: chunking com overlap (~800 tokens, 120 de overlap), sem misturar páginas/slides
+- `utils/url-guard.ts`: proteção SSRF (apenas http/https, sem credenciais, bloqueia IPs privados/loopback/link-local e DNS que resolve para eles)
+- Pendente: busca/leitura de URL (fetch com limite de tamanho, timeout e revalidação de redirects), extração de HTML
+
+### Banco de dados (início da Sprint 2)
+
+- Migrations em `supabase/migrations/`: tabelas do ERD, pgvector (768 dimensões, HNSW), `match_document_chunks`, RLS em todas as tabelas e bucket privado `sources`
+- Aplicadas no projeto Supabase **JVProject**; isolamento entre usuários, gabarito oculto e busca vetorial verificados no banco real
+- `.gitattributes` com `eol=lf` (checkout no Windows gerava CRLF e quebrava `format:check`)
+
 ## Pendente (próximas sprints)
 
 - Sprint 2: Supabase (projeto, migrations, pgvector, RLS, Storage), login/cadastro/logout, CRUD de cadernos e `useWorkspaceData` consumindo a API

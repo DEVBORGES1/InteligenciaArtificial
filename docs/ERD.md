@@ -1,6 +1,6 @@
 # Modelo de dados — DOCSENSE AI
 
-> **Status:** proposta da Sprint 0. As migrations, índices e políticas RLS serão implementados e validados na **Sprint 2** (tabelas de domínio) e **Sprint 4** (vetores). Este documento será atualizado a partir das migrations reais.
+> **Status:** implementado nas migrations de `supabase/migrations/` (Sprint 2). A coluna `references` foi renomeada para `source_references` (palavra reservada no Postgres). `quiz_attempts` e `quiz_answers` são somente leitura para o usuário; a correção é gravada pela API com `service_role`.
 
 ## Convenções
 
@@ -125,7 +125,7 @@ erDiagram
     text front
     text back
     text difficulty "easy|medium|hard"
-    jsonb references
+    jsonb source_references
     int review_count
     timestamptz last_reviewed_at
     timestamptz created_at
@@ -151,7 +151,7 @@ erDiagram
     text explanation
     text topic
     text difficulty
-    jsonb references
+    jsonb source_references
   }
   quiz_attempts {
     uuid id PK
