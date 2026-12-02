@@ -30,7 +30,7 @@ docs/         PRD, arquitetura, ERD, API e acompanhamento das sprints
 
 ## Pré-requisitos
 
-- Node.js **22.12+** (`.nvmrc` → `nvm use`)
+- Node.js **22.19+** (`.nvmrc` → `nvm use`)
 - npm 10+
 
 ## Como executar

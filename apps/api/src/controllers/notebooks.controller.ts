@@ -1,6 +1,8 @@
 import type { RequestHandler } from 'express';
 import { getAuth } from '../middlewares/require-auth.js';
 import { notebooksRepository } from '../repositories/notebooks.repository.js';
+import { sourcesRepository } from '../repositories/sources.repository.js';
+import { sourceStorage } from '../services/sources/storage.js';
 import { AppError } from '../utils/app-error.js';
 import {
   createNotebookSchema,
@@ -42,7 +44,10 @@ export const updateNotebook: RequestHandler = async (req, res) => {
 export const deleteNotebook: RequestHandler = async (req, res) => {
   const { db } = getAuth(req);
   const { id } = notebookParamsSchema.parse(req.params);
+  // Paths first: after the delete cascade, the rows that point to the files are gone.
+  const storagePaths = await sourcesRepository.storagePathsOfNotebook(db, id);
   const removed = await notebooksRepository.remove(db, id);
   if (!removed) throw AppError.notFound(NOT_FOUND);
+  await sourceStorage.removeQuietly(db, storagePaths);
   res.status(204).end();
 };

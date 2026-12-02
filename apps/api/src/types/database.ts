@@ -60,6 +60,21 @@ export type SourceRow = {
   user_id: string;
 };
 
+export type DocumentChunkRow = {
+  chunk_index: number;
+  content: string;
+  created_at: string;
+  embedding: string | null;
+  id: string;
+  metadata: NonNullable<Json>;
+  notebook_id: string;
+  page_number: number | null;
+  slide_number: number | null;
+  source_id: string;
+  token_count: number | null;
+  user_id: string;
+};
+
 export type ProfileRow = {
   avatar_url: string | null;
   created_at: string;
@@ -82,6 +97,24 @@ export type Database = {
         Partial<SourceRow> & Pick<SourceRow, 'notebook_id' | 'title' | 'type' | 'user_id'>,
         Partial<SourceRow>,
         [NotebookFk<'sources'>]
+      >;
+      document_chunks: Table<
+        DocumentChunkRow,
+        Partial<DocumentChunkRow> &
+          Pick<
+            DocumentChunkRow,
+            'chunk_index' | 'content' | 'notebook_id' | 'source_id' | 'user_id'
+          >,
+        Partial<DocumentChunkRow>,
+        [
+          NotebookFk<'document_chunks'>,
+          Rel<
+            'document_chunks_source_id_user_id_fkey',
+            ['source_id', 'user_id'],
+            'sources',
+            ['id', 'user_id']
+          >,
+        ]
       >;
       profiles: Table<
         ProfileRow,

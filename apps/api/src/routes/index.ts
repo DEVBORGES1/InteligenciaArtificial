@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import { healthRoutes } from './health.routes.js';
 import { notebooksRoutes } from './notebooks.routes.js';
+import { sourcesRoutes } from './sources.routes.js';
 
 /** Root router mounted at /api/v1. Feature routers are added per sprint. */
 export const apiRouter = Router();
 
 apiRouter.use(healthRoutes);
 apiRouter.use('/notebooks', notebooksRoutes);
+apiRouter.use('/sources', sourcesRoutes);

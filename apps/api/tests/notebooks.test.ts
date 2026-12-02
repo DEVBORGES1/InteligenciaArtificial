@@ -3,10 +3,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { notebooksRepository, type NotebookDto } from '../src/repositories/notebooks.repository.js';
 import { verifyAccessToken } from '../src/services/auth.service.js';
+import { sourceStorage } from '../src/services/sources/storage.js';
 import { AppError } from '../src/utils/app-error.js';
 
 vi.mock('../src/services/auth.service.js', () => ({ verifyAccessToken: vi.fn() }));
 vi.mock('../src/config/supabase.js', () => ({ createUserClient: vi.fn(() => ({ fake: 'db' })) }));
+vi.mock('../src/repositories/sources.repository.js', () => ({
+  sourcesRepository: { storagePathsOfNotebook: vi.fn(async () => ['u/n/s/file.pdf']) },
+}));
+vi.mock('../src/services/sources/storage.js', () => ({
+  sourceStorage: { removeQuietly: vi.fn(async () => undefined) },
+}));
 vi.mock('../src/repositories/notebooks.repository.js', () => ({
   notebooksRepository: {
     list: vi.fn(),
@@ -138,12 +145,15 @@ describe('notebooks API', () => {
     expect(repo.update).not.toHaveBeenCalled();
   });
 
-  it('deletes a notebook', async () => {
+  it('deletes a notebook and its stored files', async () => {
     repo.remove.mockResolvedValue(true);
 
     const res = await request(app).delete(`/api/v1/notebooks/${ID}`).set(auth);
 
     expect(res.status).toBe(204);
+    expect(vi.mocked(sourceStorage.removeQuietly)).toHaveBeenCalledWith(expect.anything(), [
+      'u/n/s/file.pdf',
+    ]);
   });
 
   it('returns 404 when deleting a missing notebook', async () => {
