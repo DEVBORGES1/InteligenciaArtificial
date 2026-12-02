@@ -1,4 +1,4 @@
-import { RefreshCw } from 'lucide-react';
+import { LogOut, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useApiHealth } from '@/hooks/use-api-health';
+import { useAuth } from '@/hooks/use-auth';
 import { useDemoMode } from '@/hooks/use-demo-mode';
 import { useToast } from '@/hooks/use-toast';
 
@@ -54,19 +55,51 @@ export function SettingsPage() {
           </div>
         </SectionCard>
 
-        <SectionCard
-          titleId="account-title"
-          title="Conta"
-          actions={<Badge tone="primary">Em breve</Badge>}
-        >
-          <p className="text-sm text-muted">
-            Cadastro, login e perfil serão habilitados com a autenticação do Supabase.
-          </p>
-        </SectionCard>
+        <AccountSection />
 
         <SystemStatus />
       </div>
     </div>
+  );
+}
+
+function AccountSection() {
+  const { user, signOut } = useAuth();
+  const { showToast } = useToast();
+
+  async function handleSignOut() {
+    try {
+      await signOut();
+    } catch (error) {
+      showToast({
+        title: 'Não foi possível sair',
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'error',
+      });
+    }
+  }
+
+  return (
+    <SectionCard
+      titleId="account-title"
+      title="Conta"
+      actions={
+        <Button variant="secondary" size="sm" onClick={handleSignOut}>
+          <LogOut /> Sair
+        </Button>
+      }
+    >
+      <dl className="space-y-3 text-sm">
+        <div className="flex justify-between gap-4">
+          <dt className="text-muted">Nome</dt>
+          <dd className="truncate font-medium">{user?.displayName}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-muted">E-mail</dt>
+          <dd className="truncate font-medium">{user?.email}</dd>
+        </div>
+      </dl>
+    </SectionCard>
   );
 }
 

@@ -1,8 +1,10 @@
+import type { NotebookDto } from '@/services/notebooks';
 import type {
   ActivityItem,
   FlashcardDeckSummary,
   NotebookSummary,
   QuizSummary,
+  SourceType,
   StudyStats,
   TopicPerformance,
   WorkspaceData,
@@ -23,6 +25,36 @@ export const EMPTY_RECORDS: WorkspaceRecords = {
   quizzes: [],
   topics: [],
 };
+
+const SOURCE_TYPES = new Set<string>(['pdf', 'docx', 'pptx', 'txt', 'md', 'url']);
+const isSourceType = (value: string): value is SourceType => SOURCE_TYPES.has(value);
+
+/**
+ * Real workspace from the API. Until sources, flashcards and quizzes exist
+ * (Sprints 3+), the only activity derived from real data is notebook creation.
+ */
+export function recordsFromNotebooks(notebooks: NotebookDto[]): WorkspaceRecords {
+  return {
+    ...EMPTY_RECORDS,
+    notebooks: notebooks.map((notebook) => ({
+      id: notebook.id,
+      title: notebook.title,
+      description: notebook.description,
+      sourceCount: notebook.sourceCount,
+      sourceTypes: notebook.sourceTypes.filter(isSourceType),
+      updatedAt: notebook.updatedAt,
+    })),
+    activities: notebooks
+      .map((notebook) => ({
+        id: `notebook-created-${notebook.id}`,
+        kind: 'notebook_created' as const,
+        title: 'Caderno criado',
+        notebookTitle: notebook.title,
+        occurredAt: notebook.createdAt,
+      }))
+      .toSorted((a, b) => b.occurredAt.localeCompare(a.occurredAt)),
+  };
+}
 
 /** Indicators are always derived from records — never typed in by hand. */
 export function computeStats(records: WorkspaceRecords): StudyStats {

@@ -1,13 +1,18 @@
-import { ArrowRight, History, Library, Plus } from 'lucide-react';
+import { ArrowRight, FolderPlus, History, Library } from 'lucide-react';
 import { ActivityList } from '@/components/dashboard/activity-list';
 import { QuickActions } from '@/components/dashboard/quick-actions';
 import { StudyStatsRow } from '@/components/dashboard/study-stats';
 import { ROUTES } from '@/components/layout/nav-items';
 import { NotebookCard } from '@/components/notebooks/notebook-card';
+import {
+  NotebookGridSkeleton,
+  NotebooksLoadError,
+} from '@/components/notebooks/notebooks-load-state';
 import { DemoBadge } from '@/components/ui/badge';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { useAuth } from '@/hooks/use-auth';
 import { useLayout } from '@/hooks/use-layout';
 import { useWorkspaceData } from '@/hooks/use-workspace-data';
 import { greeting } from '@/lib/labels';
@@ -16,8 +21,12 @@ const RECENT_NOTEBOOKS = 4;
 const RECENT_ACTIVITIES = 5;
 
 export function DashboardPage() {
-  const { openAddMaterial } = useLayout();
+  const { user } = useAuth();
+  const { openCreateNotebook, openEditNotebook, openDeleteNotebook } = useLayout();
   const workspace = useWorkspaceData();
+  const notebookActions = workspace.isDemo
+    ? {}
+    : { onEdit: openEditNotebook, onDelete: openDeleteNotebook };
   const demo = workspace.isDemo && <DemoBadge />;
   const recentNotebooks = workspace.notebooks
     .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
@@ -27,7 +36,10 @@ export function DashboardPage() {
     <div className="space-y-8">
       <header>
         <div>
-          <p className="text-sm font-medium text-primary-light">{greeting()}!</p>
+          <p className="text-sm font-medium text-primary-light">
+            {greeting()}
+            {user ? `, ${user.displayName}` : ''}!
+          </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
             Boas-vindas ao DOCSENSE AI
           </h1>
@@ -55,21 +67,28 @@ export function DashboardPage() {
             )
           }
         >
-          {recentNotebooks.length === 0 ? (
+          {workspace.status === 'loading' ? (
+            <NotebookGridSkeleton count={2} />
+          ) : workspace.status === 'error' ? (
+            <NotebooksLoadError
+              message={workspace.errorMessage ?? 'Tente novamente em instantes.'}
+              onRetry={workspace.reload}
+            />
+          ) : recentNotebooks.length === 0 ? (
             <EmptyState
               icon={Library}
               title="Nenhum caderno ainda"
-              description="Crie um caderno e adicione PDFs, slides, documentos ou links para começar a estudar com a IA."
+              description="Crie um caderno para reunir PDFs, slides, documentos ou links sobre um assunto e estudar com a IA."
               action={
-                <Button onClick={openAddMaterial} variant="secondary">
-                  <Plus /> Adicionar material
+                <Button onClick={openCreateNotebook} variant="secondary">
+                  <FolderPlus /> Criar caderno
                 </Button>
               }
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               {recentNotebooks.map((notebook) => (
-                <NotebookCard key={notebook.id} notebook={notebook} />
+                <NotebookCard key={notebook.id} notebook={notebook} {...notebookActions} />
               ))}
             </div>
           )}

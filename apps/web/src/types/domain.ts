@@ -69,6 +69,13 @@ export interface StudyStats {
   accuracy: number | null;
 }
 
+export interface WorkspaceView extends WorkspaceData {
+  /** Loading state of the real data (always 'ready' in demo mode). */
+  status: 'loading' | 'ready' | 'error';
+  errorMessage: string | null;
+  reload: () => void;
+}
+
 export interface WorkspaceData {
   /** True when the data shown is fictitious demonstration data. */
   isDemo: boolean;

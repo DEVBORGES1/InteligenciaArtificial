@@ -6,8 +6,8 @@ import { Dialog } from '../ui/dialog';
 const FORMATS = ['PDF', 'DOCX', 'PPTX', 'TXT', 'Markdown', 'URL'];
 
 /**
- * Entry point for adding sources. Uploading requires the database and Storage
- * integration, so the actions are shown disabled until then — nothing is faked.
+ * Entry point for adding sources. Uploading arrives with Sprint 3 (Storage and
+ * processing), so the actions are shown disabled until then — nothing is faked.
  */
 export function AddMaterialDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
@@ -45,8 +45,8 @@ export function AddMaterialDialog({ open, onClose }: { open: boolean; onClose: (
           <Badge tone="primary" className="mt-0.5">
             Em breve
           </Badge>
-          O envio será habilitado quando o armazenamento e os cadernos estiverem conectados ao banco
-          de dados.
+          O envio de arquivos e links chega na próxima etapa. Por enquanto, crie seus cadernos para
+          organizar os assuntos.
         </p>
       </div>
     </Dialog>

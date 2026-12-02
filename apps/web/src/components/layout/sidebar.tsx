@@ -1,5 +1,7 @@
-import { X } from 'lucide-react';
+import { LogOut, X } from 'lucide-react';
 import { NavLink } from 'react-router';
+import { useAuth } from '@/hooks/use-auth';
+import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/cn';
 import { Button } from '../ui/button';
 import { Brand } from './brand';
@@ -80,19 +82,51 @@ export function SidebarContent({
       </nav>
 
       <div className="border-t border-border p-4">
-        <div className="flex items-center gap-3 rounded-xl bg-card p-3">
-          <span
-            className="flex size-9 items-center justify-center rounded-full bg-elevated text-sm font-semibold text-muted"
-            aria-hidden
-          >
-            ?
-          </span>
-          <div className="min-w-0 text-sm">
-            <p className="truncate font-medium">Sessão local</p>
-            <p className="truncate text-xs text-subtle">Login disponível em breve</p>
-          </div>
-        </div>
+        <UserBox />
       </div>
+    </div>
+  );
+}
+
+function UserBox() {
+  const { user, signOut } = useAuth();
+  const { showToast } = useToast();
+  if (!user) return null;
+
+  async function handleSignOut() {
+    try {
+      await signOut();
+    } catch (error) {
+      showToast({
+        title: 'Não foi possível sair',
+        description: error instanceof Error ? error.message : undefined,
+        variant: 'error',
+      });
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-3 rounded-xl bg-card p-3">
+      <span
+        className="flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary-subtle text-sm font-semibold text-primary-light uppercase"
+        aria-hidden
+      >
+        {user.displayName.charAt(0)}
+      </span>
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="truncate font-medium">{user.displayName}</p>
+        <p className="truncate text-xs text-subtle">{user.email}</p>
+      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-8"
+        onClick={handleSignOut}
+        aria-label="Sair"
+        title="Sair"
+      >
+        <LogOut />
+      </Button>
     </div>
   );
 }

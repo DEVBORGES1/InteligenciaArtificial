@@ -6,6 +6,7 @@ import {
   computeStats,
   EMPTY_RECORDS,
   filterNotebooks,
+  recordsFromNotebooks,
   topicsNeedingReview,
 } from './workspace';
 
@@ -77,5 +78,32 @@ describe('format helpers', () => {
   it('pluralizes in Portuguese', () => {
     expect(plural(1, 'fonte', 'fontes')).toBe('1 fonte');
     expect(plural(3, 'fonte', 'fontes')).toBe('3 fontes');
+  });
+});
+
+describe('recordsFromNotebooks', () => {
+  const dto = (id: string, createdAt: string, sourceTypes: string[] = []) => ({
+    id,
+    title: `Caderno ${id}`,
+    description: null,
+    sourceCount: sourceTypes.length,
+    sourceTypes,
+    lastActivityAt: createdAt,
+    createdAt,
+    updatedAt: createdAt,
+  });
+
+  it('maps API notebooks and derives creation activities, newest first', () => {
+    const records = recordsFromNotebooks([
+      dto('a', '2026-12-01T10:00:00.000Z', ['pdf', 'unknown']),
+      dto('b', '2026-12-02T10:00:00.000Z'),
+    ]);
+
+    expect(records.notebooks[0]).toMatchObject({ id: 'a', sourceTypes: ['pdf'], sourceCount: 2 });
+    expect(records.activities.map((activity) => activity.notebookTitle)).toEqual([
+      'Caderno b',
+      'Caderno a',
+    ]);
+    expect(computeStats(records)).toMatchObject({ notebooks: 2, sources: 2, accuracy: null });
   });
 });

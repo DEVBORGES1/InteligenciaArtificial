@@ -23,6 +23,10 @@ export const ROUTES = {
   performance: '/desempenho',
   history: '/historico',
   settings: '/configuracoes',
+  login: '/entrar',
+  signup: '/cadastro',
+  forgotPassword: '/recuperar-senha',
+  resetPassword: '/redefinir-senha',
 } as const;
 
 export const PRIMARY_NAV: NavItem[] = [

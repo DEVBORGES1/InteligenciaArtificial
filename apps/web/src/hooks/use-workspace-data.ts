@@ -1,21 +1,35 @@
 import { useMemo } from 'react';
 import { createDemoRecords } from '@/lib/demo-data';
-import { buildWorkspace, EMPTY_RECORDS } from '@/lib/workspace';
-import type { WorkspaceData } from '@/types/domain';
+import { buildWorkspace, recordsFromNotebooks } from '@/lib/workspace';
+import type { WorkspaceView } from '@/types/domain';
 import { useDemoMode } from './use-demo-mode';
+import { useNotebooks } from './use-notebooks';
+
+const noop = () => {};
 
 /**
  * Single data seam for the UI.
  * - Demo mode ON: fictitious records, flagged with `isDemo: true`.
- * - Demo mode OFF: the user's real records. There is no persistence until the
- *   Supabase integration (Sprint 2), so the real workspace is empty for now and
- *   every page shows its empty state. Sprint 2 replaces EMPTY_RECORDS with API data.
+ * - Demo mode OFF: the signed-in user's real records, loaded from the API.
  */
-export function useWorkspaceData(): WorkspaceData {
+export function useWorkspaceData(): WorkspaceView {
   const { enabled } = useDemoMode();
-  return useMemo(
-    () =>
-      enabled ? buildWorkspace(createDemoRecords(), true) : buildWorkspace(EMPTY_RECORDS, false),
-    [enabled],
-  );
+  const { status, notebooks, errorMessage, reload } = useNotebooks();
+
+  return useMemo(() => {
+    if (enabled) {
+      return {
+        ...buildWorkspace(createDemoRecords(), true),
+        status: 'ready',
+        errorMessage: null,
+        reload: noop,
+      };
+    }
+    return {
+      ...buildWorkspace(recordsFromNotebooks(notebooks), false),
+      status,
+      errorMessage,
+      reload,
+    };
+  }, [enabled, notebooks, status, errorMessage, reload]);
 }
