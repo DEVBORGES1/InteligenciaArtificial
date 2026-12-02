@@ -49,6 +49,7 @@ const source = (overrides: Partial<SourceDto> = {}): SourceDto => ({
   sizeBytes: 9,
   pageCount: null,
   chunkCount: 0,
+  embeddedCount: 0,
   errorMessage: null,
   processedAt: null,
   createdAt: new Date().toISOString(),

@@ -18,6 +18,8 @@ export interface SourceDto {
   sizeBytes: number | null;
   pageCount: number | null;
   chunkCount: number;
+  /** Chunks with an embedding (searchable). Below chunkCount: reprocess needed. */
+  embeddedCount: number;
   errorMessage: string | null;
   processedAt: string | null;
   createdAt: string;
@@ -37,8 +39,9 @@ export type SourceRecord = Pick<
   | 'updated_at'
 >;
 
+// `embedded` counts only chunks with an embedding (filter applied in withEmbeddedFilter).
 const COLUMNS =
-  'id, notebook_id, title, type, status, original_url, mime_type, size_bytes, page_count, error_message, processed_at, created_at, updated_at, document_chunks(count)';
+  'id, notebook_id, title, type, status, original_url, mime_type, size_bytes, page_count, error_message, processed_at, created_at, updated_at, chunks:document_chunks(count), embedded:document_chunks(count)';
 const RECORD_COLUMNS =
   'id, user_id, notebook_id, title, type, status, storage_path, original_url, updated_at';
 const CHUNK_BATCH = 200;
@@ -57,7 +60,8 @@ interface SourceListRow {
   processed_at: string | null;
   created_at: string;
   updated_at: string;
-  document_chunks: { count: number }[];
+  chunks: { count: number }[];
+  embedded: { count: number }[];
 }
 
 function toDto(row: SourceListRow): SourceDto {
@@ -71,7 +75,8 @@ function toDto(row: SourceListRow): SourceDto {
     mimeType: row.mime_type,
     sizeBytes: row.size_bytes,
     pageCount: row.page_count,
-    chunkCount: row.document_chunks[0]?.count ?? 0,
+    chunkCount: row.chunks[0]?.count ?? 0,
+    embeddedCount: row.embedded[0]?.count ?? 0,
     errorMessage: row.error_message,
     processedAt: row.processed_at,
     createdAt: row.created_at,
@@ -101,6 +106,7 @@ export const sourcesRepository = {
     const { data, error } = await db
       .from('sources')
       .select(COLUMNS)
+      .not('embedded.embedding', 'is', null)
       .eq('notebook_id', notebookId)
       .order('created_at', { ascending: false });
     if (error) throw toDbAppError(error);
@@ -108,7 +114,12 @@ export const sourcesRepository = {
   },
 
   async findById(db: DbClient, id: string): Promise<SourceDto | null> {
-    const { data, error } = await db.from('sources').select(COLUMNS).eq('id', id).maybeSingle();
+    const { data, error } = await db
+      .from('sources')
+      .select(COLUMNS)
+      .not('embedded.embedding', 'is', null)
+      .eq('id', id)
+      .maybeSingle();
     if (error) throw toDbAppError(error);
     return data ? toDto(data) : null;
   },
@@ -129,6 +140,7 @@ export const sourcesRepository = {
       .from('sources')
       .insert({ ...source, status: 'pending' })
       .select(COLUMNS)
+      .not('embedded.embedding', 'is', null)
       .single();
     if (error) throw toDbAppError(error);
     return toDto(data);
@@ -140,6 +152,7 @@ export const sourcesRepository = {
       .update(patch)
       .eq('id', id)
       .select(COLUMNS)
+      .not('embedded.embedding', 'is', null)
       .maybeSingle();
     if (error) throw toDbAppError(error);
     return data ? toDto(data) : null;
@@ -167,13 +180,22 @@ export const sourcesRepository = {
     return data.map((row) => row.storage_path).filter((path): path is string => Boolean(path));
   },
 
-  /** Replaces every chunk of a source (reprocessing starts from scratch). */
-  async replaceChunks(db: DbClient, source: SourceRecord, chunks: TextChunk[]): Promise<void> {
+  /**
+   * Replaces every chunk of a source (reprocessing starts from scratch).
+   * `embeddings[i]` is the pgvector text of `chunks[i]`.
+   */
+  async replaceChunks(
+    db: DbClient,
+    source: SourceRecord,
+    chunks: TextChunk[],
+    embeddings: string[],
+  ): Promise<void> {
+    if (embeddings.length !== chunks.length) throw new Error('One embedding per chunk expected');
     const removal = await db.from('document_chunks').delete().eq('source_id', source.id);
     if (removal.error) throw toDbAppError(removal.error);
 
     for (let start = 0; start < chunks.length; start += CHUNK_BATCH) {
-      const rows = chunks.slice(start, start + CHUNK_BATCH).map((chunk) => ({
+      const rows = chunks.slice(start, start + CHUNK_BATCH).map((chunk, offset) => ({
         user_id: source.user_id,
         notebook_id: source.notebook_id,
         source_id: source.id,
@@ -182,6 +204,7 @@ export const sourcesRepository = {
         token_count: chunk.tokenCount,
         page_number: chunk.pageNumber ?? null,
         slide_number: chunk.slideNumber ?? null,
+        embedding: embeddings[start + offset]!,
       }));
       const { error } = await db.from('document_chunks').insert(rows);
       if (error) throw toDbAppError(error);

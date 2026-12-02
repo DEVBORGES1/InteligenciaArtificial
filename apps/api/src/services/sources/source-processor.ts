@@ -7,6 +7,7 @@ import { sourcesRepository, type SourceRecord } from '../../repositories/sources
 import type { DbClient } from '../../config/supabase.js';
 import type { Json } from '../../types/database.js';
 import { AppError } from '../../utils/app-error.js';
+import { embedTexts, toPgVector } from '../ai/gemini-embeddings.js';
 import { chunkSections } from '../documents/chunker.js';
 import { sourceStorage } from './storage.js';
 import { fetchPublicPage } from './url-fetcher.js';
@@ -51,9 +52,9 @@ function countUnits(result: ExtractionResult): number | null {
 }
 
 /**
- * Extracts, normalizes and chunks one source, then stores the chunks and the
- * final status. Errors never escape: they become a sanitized `failed` status.
- * Embeddings are added to this pipeline in Sprint 4.
+ * Extracts, normalizes, chunks and embeds one source, then stores the chunks
+ * (with their vectors) and the final status. Errors never escape: they become
+ * a sanitized `failed` status.
  */
 export async function processSource(job: ProcessingJob): Promise<void> {
   const db = createUserClient(job.accessToken);
@@ -68,7 +69,12 @@ export async function processSource(job: ProcessingJob): Promise<void> {
     if (chunks.length === 0) throw AppError.badRequest('A fonte não contém texto.');
     if (chunks.length > MAX_CHUNKS) throw AppError.badRequest('A fonte é grande demais.');
 
-    await sourcesRepository.replaceChunks(db, source, chunks);
+    const vectors = await embedTexts(
+      chunks.map((chunk) => chunk.content),
+      'RETRIEVAL_DOCUMENT',
+      { title: result.title ?? source.title },
+    );
+    await sourcesRepository.replaceChunks(db, source, chunks, vectors.map(toPgVector));
 
     // A URL added without a title gets the page title.
     const title =

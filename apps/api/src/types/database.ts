@@ -123,7 +123,27 @@ export type Database = {
       >;
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      match_document_chunks: {
+        Args: {
+          query_embedding: string;
+          p_notebook_id: string;
+          p_source_ids?: string[];
+          match_count?: number;
+          min_similarity?: number;
+        };
+        Returns: {
+          id: string;
+          source_id: string;
+          chunk_index: number;
+          content: string;
+          page_number: number | null;
+          slide_number: number | null;
+          metadata: Json;
+          similarity: number;
+        }[];
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };
