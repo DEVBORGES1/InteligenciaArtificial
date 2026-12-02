@@ -61,3 +61,7 @@ export const isInProgress = (source: SourceDto) =>
 
 export const needsReindex = (source: SourceDto) =>
   source.status === 'ready' && source.embeddedCount < source.chunkCount;
+
+/** Sources that can be searched or used by the tutor (processed and indexed). */
+export const searchableSources = (sources: SourceDto[]) =>
+  sources.filter((source) => source.status === 'ready' && source.embeddedCount > 0);

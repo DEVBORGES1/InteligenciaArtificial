@@ -1,6 +1,6 @@
-import { ArrowLeft, FileStack, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, Bot, FileStack, Pencil, Trash2 } from 'lucide-react';
 import { useParams } from 'react-router';
-import { ROUTES } from '@/components/layout/nav-items';
+import { ROUTES, tutorPath } from '@/components/layout/nav-items';
 import { NotebooksLoadError } from '@/components/notebooks/notebooks-load-state';
 import { NotebookSearch } from '@/components/search/notebook-search';
 import { SourceList } from '@/components/sources/source-list';
@@ -62,6 +62,9 @@ function NotebookDetail({ notebook }: { notebook: NotebookSummary }) {
         description={notebook.description ?? 'Sem descrição.'}
         actions={
           <>
+            <ButtonLink to={tutorPath(notebook.id)}>
+              <Bot /> Abrir tutor
+            </ButtonLink>
             <Button variant="secondary" onClick={() => openEditNotebook(notebook)}>
               <Pencil /> Editar
             </Button>

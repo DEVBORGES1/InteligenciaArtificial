@@ -41,6 +41,11 @@ export const envSchema = z.object({
 
   GEMINI_API_KEY: optionalString,
   GEMINI_CHAT_MODEL: z.string().min(1).default('gemini-3.8-flash'),
+  // Usado quando o principal está sobrecarregado (503) ou sem cota (429). Vazio desativa.
+  GEMINI_CHAT_FALLBACK_MODEL: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.string().min(1).optional().default('gemini-3.6-flash'),
+  ),
   GEMINI_EMBEDDING_MODEL: z.string().min(1).default('gemini-embedding-2'),
   GEMINI_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(128).max(2000).default(768),
 

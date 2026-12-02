@@ -2,7 +2,7 @@
 
 ## Sprint atual
 
-**Sprint 4 — Motor RAG: CONCLUÍDO** (branch `feat/rag-engine`, aguardando revisão)
+**Sprint 5 — Tutor de IA: CONCLUÍDO** (branch `feat/ai-tutor`, aguardando revisão). Para continuar em outra máquina, veja **[PROXIMOS-PASSOS.md](PROXIMOS-PASSOS.md)**.
 
 ## Roadmap
 
@@ -13,7 +13,7 @@
 | 2      | Supabase e autenticação     | A               | CONCLUÍDO |
 | 3      | Gerenciamento de documentos | A               | CONCLUÍDO |
 | 4      | Motor RAG                   | A               | CONCLUÍDO |
-| 5      | Tutor de IA                 | A               | PENDENTE  |
+| 5      | Tutor de IA                 | A               | CONCLUÍDO |
 | 6      | Materiais de aprendizagem   | A (parcial) / B | PENDENTE  |
 | 7      | Simulados inteligentes      | A (parcial) / B | PENDENTE  |
 | 8      | Desempenho e personalização | B               | PENDENTE  |
@@ -115,22 +115,45 @@ Verificação de ponta a ponta no JVProject (API e navegador, usuários de teste
 - Testes: 132 na API e 71 no web
 - Verificação de ponta a ponta no JVProject com o Gemini real: perguntas de biologia, história e química encontram a fonte certa em primeiro lugar (0,71–0,82); pergunta sem relação não retorna nada; filtro por fonte respeitado; usuário B recebe 404 no caderno de A; fonte sem vetores avisa e volta à busca após reprocessar
 
+### Sprint 5
+
+API:
+
+- Conversas por caderno nos modos **chat** (direto) e **professor** (passo a passo, terminando com "Pergunta para você:"), com histórico (últimas 10 mensagens)
+- `POST /conversations/:id/messages`: busca os trechos (com filtro de fontes), pede ao Gemini uma resposta JSON citada, valida com Zod e guarda só citações de trechos recuperados (marcadores renumerados, inválidos removidos); sem trecho relevante responde "não encontrei" sem chamar o modelo
+- Pergunta e resposta gravadas apenas após resposta válida; falha da IA não deixa mensagem órfã
+- Prompt com defesa contra injeção: trechos rotulados como dados, tags higienizadas
+- Modelo principal `gemini-3.8-flash` com reserva `gemini-3.6-flash` (3 tentativas por modelo em 503; 429 pula para o reserva); mensagens do provedor nunca chegam ao usuário
+- Limite de 30 perguntas por usuário a cada 5 minutos
+- Testes: 157 na API (citações, cliente do Gemini, rotas do tutor)
+
+Web:
+
+- Página do tutor (`/cadernos/:id/tutor`, botão "Abrir tutor" no caderno): lista de conversas com escolha do modo, conversa com citações expansíveis (marcadores clicáveis mostram o trecho e a página/slide), aviso quando os materiais não cobrem a pergunta, filtro de fontes, Enter envia
+- Respostas renderizadas como elementos React (negrito, listas, código), nunca como HTML vindo da IA
+- Correção: os marcadores de citação dentro de `<sup>` tinham altura zero (o Tailwind zera o `line-height` do `sup`) e não eram clicáveis; agora são botões com tamanho próprio
+- Correção: listas numeradas separadas por linha em branco recomeçavam em 1; agora mantêm a numeração
+- Testes: 81 no web (inclui garantia de que HTML vindo da IA não é renderizado)
+
+Verificação de ponta a ponta no JVProject com o Gemini real: respostas corretas e citadas nos dois modos; histórico funcionando; fonte com instruções maliciosas não alterou a resposta; pergunta sem relação respondida em 1 s sem chamar o modelo; usuário B recebe 404 nas conversas de A; com o Gemini sobrecarregado (503 nos dois modelos) a API devolveu erro claro sem gravar nada. Latência observada: 30 s a quase 3 min por resposta (sobrecarga do provedor). No navegador (1440 px e 375 px): citações clicáveis, sem rolagem horizontal e sem erros no console.
+
 ## Pendente (próximas sprints)
 
-- Tutor com respostas e citações (Sprint 5) usando `retrieveChunks`
+- Resposta em streaming no tutor (hoje a resposta chega inteira; com o Gemini lento a espera é longa)
+- Importação de URL testada só com servidor local (o ambiente em nuvem não tem DNS externo): testar com páginas reais
 - Calibrar `RAG_MIN_SIMILARITY` com materiais reais (amostra atual é pequena)
 - PDFs escaneados (sem texto) não são suportados: exigiriam OCR
 - Fila em memória assume uma única instância da API (ver ARCHITECTURE §5)
 - `GET /dashboard` agregado no backend — Sprint 8 (hoje os indicadores são derivados no frontend)
 - Perfil editável (nome/avatar) — ainda não há tela; o nome vem do cadastro
 - Gráfico de evolução de desempenho (Recharts) — Sprint 8, quando houver histórico de tentativas
-- Página de detalhe do caderno (fontes + tutor) — Sprints 3 e 5
 - CI (GitHub Actions executando `npm run check`) — sugerido, ainda não configurado
 
 ## Problemas conhecidos
 
 - **TypeScript fixado em 6.0.x:** `typescript-eslint` 8.74 aceita TS `< 6.1`. Atualizar para TS 7 só quando houver suporte.
 - **Integrações:** Supabase (JVProject) e Gemini configurados.
+- **Gemini instável:** em dezembro de 2026 o `gemini-3.8-flash` respondia 503 (sobrecarga) com frequência e o `gemini-3.7-flash` estava sem cota para a chave do projeto; o tutor usa o `gemini-3.6-flash` como reserva. Respostas de 30 s a 2 min.
 - **Histórico de migrations:** as 6 primeiras foram aplicadas pelo SQL Editor e não aparecem no histórico do Supabase; a partir de `20261202183046` elas são aplicadas como migrations registradas, com o mesmo nome de arquivo.
 - **Node 22.19+:** exigido pelas dependências atuais (`engines` no `package.json`).
 - **E-mails do Supabase:** o SMTP padrão do Supabase tem limite baixo de envios por hora (confirmação e redefinição de senha). Para uso real, configurar um SMTP próprio no painel.
@@ -140,10 +163,13 @@ Verificação de ponta a ponta no JVProject (API e navegador, usuários de teste
 
 ## Próximas tarefas
 
-1. Revisar e aprovar as Sprints 2 e 3
-2. No painel do Supabase (Authentication → URL Configuration): `Site URL` = `http://localhost:5173` e incluir `http://localhost:5173/**` em Redirect URLs (links de confirmação e de redefinição de senha)
-3. Sprint 5 — Tutor de IA
-4. Revogar a chave do Gemini que foi colada no chat e usar uma nova no `.env`
+Passo a passo completo em **[PROXIMOS-PASSOS.md](PROXIMOS-PASSOS.md)**. Resumo:
+
+1. Revogar a chave do Gemini que foi colada no chat e usar uma nova no `.env`
+2. Apagar os usuários de teste `e2e-a@docsense.test` e `e2e-b@docsense.test`
+3. No painel do Supabase (Authentication → URL Configuration): `Site URL` = `http://localhost:5173` e incluir `http://localhost:5173/**` em Redirect URLs
+4. Abrir o PR `feat/ai-tutor` → `main`, tornar a `main` a branch padrão e apagar as branches antigas
+5. Sprint 6 — Materiais de aprendizagem
 
 ## Como executar
 

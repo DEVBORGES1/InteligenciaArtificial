@@ -15,6 +15,7 @@ import { NotFoundPage } from './pages/not-found-page';
 import { PerformancePage } from './pages/performance-page';
 import { QuizzesPage } from './pages/quizzes-page';
 import { SettingsPage } from './pages/settings-page';
+import { TutorPage } from './pages/tutor-page';
 
 export const routes: RouteObject[] = [
   {
@@ -35,6 +36,7 @@ export const routes: RouteObject[] = [
           { path: ROUTES.dashboard, Component: DashboardPage },
           { path: ROUTES.materials, Component: MaterialsPage },
           { path: ROUTES.notebook, Component: NotebookPage },
+          { path: ROUTES.tutor, Component: TutorPage },
           { path: ROUTES.flashcards, Component: FlashcardsPage },
           { path: ROUTES.quizzes, Component: QuizzesPage },
           { path: ROUTES.performance, Component: PerformancePage },
