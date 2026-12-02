@@ -2,7 +2,7 @@
 
 ## Sprint atual
 
-**Sprint 2 — Supabase e autenticação: CONCLUÍDO** (branch `feat/auth-and-notebooks`, aguardando revisão)
+**Sprint 3 — Gerenciamento de documentos: CONCLUÍDO** (branch `feat/document-management`, aguardando revisão)
 
 ## Roadmap
 
@@ -11,7 +11,7 @@
 | 0      | Planejamento e preparação   | A               | CONCLUÍDO |
 | 1      | Design system e dashboard   | A               | CONCLUÍDO |
 | 2      | Supabase e autenticação     | A               | CONCLUÍDO |
-| 3      | Gerenciamento de documentos | A               | PENDENTE  |
+| 3      | Gerenciamento de documentos | A               | CONCLUÍDO |
 | 4      | Motor RAG                   | A               | PENDENTE  |
 | 5      | Tutor de IA                 | A               | PENDENTE  |
 | 6      | Materiais de aprendizagem   | A (parcial) / B | PENDENTE  |
@@ -82,9 +82,33 @@ Web:
 
 Verificação de ponta a ponta no JVProject (API + navegador, usuários de teste removidos depois): login, senha errada, criar/renomear/excluir caderno, sessão mantida ao recarregar, logout; usuário B recebe 404 nos cadernos de A; tokens adulterados (assinatura, `sub`, `alg: none`) recusados.
 
+### Sprint 3
+
+API:
+
+- Upload de PDF, DOCX, PPTX, TXT e Markdown (`multer`, até 20 MB): extensão, MIME e **assinatura do conteúdo** precisam concordar; arquivo salvo em `{user_id}/{notebook_id}/{source_id}/file.{ext}` no bucket privado
+- Importação de páginas da web: proteção SSRF completa (validação, `lookup` que recusa IP privado na conexão, redirects revalidados, timeout, 5 MB, só texto) e extração do conteúdo principal (Readability + linkedom)
+- Fila em memória (concorrência 2) com o **token do usuário**: extração com página/slide, chunking e gravação em `document_chunks`; erros viram `failed` com mensagem segura; jobs perdidos num reinício viram `failed` reprocessável
+- Rotas de fontes: listar, enviar, importar URL, detalhe, renomear, excluir (remove também o arquivo) e reprocessar; excluir um caderno remove os arquivos dele do Storage
+- Limite de 40 fontes novas por usuário a cada 10 minutos
+- Testes: 113 na API (tipos de arquivo, HTML, busca de URL com servidor local inclusive DNS rebinding, fila, processador e rotas)
+
+Web:
+
+- Página do caderno (`/cadernos/:id`): fontes com tipo, status, páginas/slides, trechos e erro; renomear, excluir e reprocessar; atualização automática enquanto há processamento
+- Envio por arrastar e soltar ou seleção (vários arquivos, um por vez, com estado de cada um) e importação de URL
+- "Adicionar material" funcional: escolhe o caderno e envia; atalho para abrir o caderno
+- Cards de caderno levam à página do caderno; excluir um caderno pela própria página volta para Meus materiais
+- Correção: grades sem coluna base estouravam a largura no celular com títulos longos (todas as páginas medidas a 375 px sem rolagem horizontal)
+- Testes: 65 no web
+
+Verificação de ponta a ponta no JVProject (API e navegador, usuários de teste removidos depois): PDF de 2 páginas e PPTX de 2 slides processados com página/slide em cada trecho; DOCX e TXT processados; PDF falso recusado; URL de metadados da nuvem recusada; usuário B recebe 404 em tudo do usuário A; reinício no meio do processamento vira `failed` e o reprocessamento funciona; exclusões não deixam arquivos no Storage.
+
 ## Pendente (próximas sprints)
 
-- "Adicionar material" passa a funcionar na Sprint 3 (upload, Storage e processamento)
+- Embeddings dos trechos e busca vetorial — Sprint 4 (requer `GEMINI_API_KEY`)
+- PDFs escaneados (sem texto) não são suportados: exigiriam OCR
+- Fila em memória assume uma única instância da API (ver ARCHITECTURE §5)
 - `GET /dashboard` agregado no backend — Sprint 8 (hoje os indicadores são derivados no frontend)
 - Perfil editável (nome/avatar) — ainda não há tela; o nome vem do cadastro
 - Gráfico de evolução de desempenho (Recharts) — Sprint 8, quando houver histórico de tentativas
@@ -95,6 +119,7 @@ Verificação de ponta a ponta no JVProject (API + navegador, usuários de teste
 
 - **TypeScript fixado em 6.0.x:** `typescript-eslint` 8.74 aceita TS `< 6.1`. Atualizar para TS 7 só quando houver suporte.
 - **Integrações:** Supabase configurado (JVProject); Gemini ainda sem chave (obrigatório a partir da Sprint 4).
+- **Node 22.19+:** exigido pelas dependências atuais (`engines` no `package.json`).
 - **E-mails do Supabase:** o SMTP padrão do Supabase tem limite baixo de envios por hora (confirmação e redefinição de senha). Para uso real, configurar um SMTP próprio no painel.
 - **Bundle do frontend:** o build avisa que o chunk principal passou de 500 kB (supabase-js). Dividir rotas com `lazy` quando houver mais páginas.
 - **Hospedagem do frontend:** por ser SPA com rotas no cliente, o servidor de produção precisa redirecionar rotas desconhecidas para `index.html` (configurar na Sprint 10).
@@ -102,9 +127,9 @@ Verificação de ponta a ponta no JVProject (API + navegador, usuários de teste
 
 ## Próximas tarefas
 
-1. Revisar e aprovar a Sprint 2
+1. Revisar e aprovar as Sprints 2 e 3
 2. No painel do Supabase (Authentication → URL Configuration): `Site URL` = `http://localhost:5173` e incluir `http://localhost:5173/**` em Redirect URLs (links de confirmação e de redefinição de senha)
-3. Sprint 3 — Gerenciamento de documentos (precisa de `SUPABASE_SERVICE_ROLE_KEY` no `.env`)
+3. Sprint 4 — Motor RAG (precisa de `GEMINI_API_KEY` no `.env`)
 
 ## Como executar
 

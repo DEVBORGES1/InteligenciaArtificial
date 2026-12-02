@@ -128,7 +128,7 @@ Todas as páginas leem dados por um único ponto: `useWorkspaceData()`.
 
 Animações sutis (`fade-in`, `slide-up`, `shimmer` dos skeletons) respeitam `prefers-reduced-motion`.
 
-## 4. Autenticação e autorização (planejado — Sprint 2)
+## 4. Autenticação e autorização (Sprint 2)
 
 1. O frontend autentica com **Supabase Auth** (chave pública anon/publishable) e obtém o access token (JWT).
 2. Cada chamada à API envia `Authorization: Bearer <token>`.
@@ -136,13 +136,18 @@ Animações sutis (`fade-in`, `slide-up`, `shimmer` dos skeletons) respeitam `pr
 4. **Defesa em profundidade:**
    - Operações sobre dados do usuário usam um cliente Supabase **com o token do usuário**, de modo que o **RLS** é aplicado pelo próprio banco.
    - Os serviços também verificam a propriedade do recurso (ex.: o caderno pertence a `req.user.id`) antes de agir — nunca confiam apenas em IDs vindos do cliente.
-   - A `service_role` fica restrita a tarefas privilegiadas do backend (pipeline de processamento, limpeza de Storage), sempre com filtro explícito por `user_id`.
+   - A `service_role` **não é usada** até aqui: o processamento de fontes e a limpeza do Storage também rodam com o token do usuário (decisão da Sprint 3, abaixo).
 
-## 5. Pipeline de documentos (planejado — Sprint 3)
+## 5. Pipeline de documentos (Sprint 3)
 
-`upload → validação (extensão, MIME, tamanho) → Storage → registro "pending" → fila in-process (p-limit) → extração com metadados (página/slide/URL) → normalização → chunking (~700–1000 tokens, overlap 100–150) → embeddings → document_chunks → "ready"` (ou `"failed"` com erro sanitizado, permitindo reprocessamento).
+`upload (multer, em memória) → validação (extensão + MIME + assinatura do conteúdo, tamanho) → Storage {user_id}/{notebook_id}/{source_id}/file.{ext} → registro "pending" → fila em memória (concorrência 2) → download ou busca da URL → extração com metadados (página/slide) → normalização → chunking (~800 tokens, overlap 120) → document_chunks → "ready"` (ou `"failed"` com erro sanitizado, permitindo reprocessamento). Os **embeddings** entram nesse pipeline na Sprint 4 (`document_chunks.embedding` fica nulo até lá).
 
-Decisão para o MVP: fila **em memória** com concorrência limitada. O estado fica persistido em `sources.status`; na reinicialização do servidor, fontes presas em `processing` são reenfileiradas. Uma fila externa (ex.: Redis/BullMQ) é evolução possível, não necessária para o MVP.
+Decisões:
+
+- **Credencial:** o job usa o **access token do usuário** que enviou a fonte, não a `service_role`. O RLS vale também no processamento e nenhuma chave secreta é necessária. Consequência: um job não sobrevive a um reinício do servidor. Fontes em `pending`/`processing` sem job na fila por mais de 1 minuto são marcadas como `failed` ("processamento interrompido") na próxima listagem, e o usuário usa **Reprocessar**. Um token que expire durante uma fila muito longa também resulta em `failed` reprocessável.
+- **Instância única:** a fila é em memória, então a API assume uma instância. Para várias instâncias, trocar por uma fila externa (ex.: Redis/BullMQ) e um worker com credencial própria.
+- **URLs:** buscadas com `node:http`/`node:https` e um `lookup` que recusa IPs privados no momento da conexão (anti DNS rebinding), redirecionamentos manuais revalidados, timeout e limite de tamanho. Não se usa o pacote `undici`: importá-lo substitui o dispatcher global do `fetch` do Node, afetando todas as chamadas ao Supabase.
+- **HTML:** texto principal via `@mozilla/readability` sobre `linkedom`, com fallback para o texto do `<body>` sem scripts, menus e rodapés.
 
 ## 6. RAG (planejado — Sprints 4 e 5)
 
