@@ -4,7 +4,7 @@
 
 Plataforma web de aprendizagem com IA. O estudante adiciona fontes (PDF, DOCX, PPTX, TXT, Markdown e URLs públicas) a um **caderno**, conversa com esses materiais por meio de um tutor com citações rastreáveis e gera resumos, guias de estudo, flashcards e simulados — com acompanhamento de desempenho calculado a partir de dados reais.
 
-> **Status:** Sprint 0 concluída — estrutura do monorepo, frontend e backend executáveis. Veja o andamento em [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+> **Status:** Sprint 1 concluída — design system, dashboard e navegação entre todas as telas principais. Veja o andamento em [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 
 ## Stack
 

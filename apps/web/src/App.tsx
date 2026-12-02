@@ -1,13 +1,20 @@
-import { BrowserRouter } from 'react-router';
-import { ToastProvider } from '@/components/ui/Toast';
-import { AppRoutes } from '@/router';
+import { createBrowserRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { AuthProvider } from './contexts/auth-provider';
+import { DemoModeProvider } from './contexts/demo-mode-provider';
+import { ToastProvider } from './contexts/toast-provider';
+import { routes } from './routes';
+
+const router = createBrowserRouter(routes);
 
 export function App() {
   return (
-    <BrowserRouter>
-      <ToastProvider>
-        <AppRoutes />
-      </ToastProvider>
-    </BrowserRouter>
+    <AuthProvider>
+      <DemoModeProvider>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
+      </DemoModeProvider>
+    </AuthProvider>
   );
 }

@@ -1,6 +1,6 @@
 # API REST — DOCSENSE AI
 
-Base: `/api/v1` · Formato: JSON · Autenticação (a partir da Sprint 2): `Authorization: Bearer <supabase access token>`
+Base: `/api/v1` · Formato: JSON · Autenticação: `Authorization: Bearer <supabase access token>` (todas as rotas exceto `/health`)
 
 ## Convenções
 
@@ -60,19 +60,42 @@ Exemplo:
 
 ### Dashboard
 
-| Método | Rota         | Status |
-| ------ | ------------ | ------ |
-| GET    | `/dashboard` | ⏳ S2  |
+| Método | Rota         | Status                                                                       |
+| ------ | ------------ | ---------------------------------------------------------------------------- |
+| GET    | `/dashboard` | ⏳ S8 (por ora os indicadores são calculados no frontend a partir dos dados) |
 
 ### Cadernos
 
-| Método | Rota             | Status |
-| ------ | ---------------- | ------ |
-| GET    | `/notebooks`     | ⏳ S2  |
-| POST   | `/notebooks`     | ⏳ S2  |
-| GET    | `/notebooks/:id` | ⏳ S2  |
-| PATCH  | `/notebooks/:id` | ⏳ S2  |
-| DELETE | `/notebooks/:id` | ⏳ S2  |
+| Método | Rota             | Status | Descrição                                   |
+| ------ | ---------------- | ------ | ------------------------------------------- |
+| GET    | `/notebooks`     | ✅ S2  | Cadernos do usuário, mais recentes primeiro |
+| POST   | `/notebooks`     | ✅ S2  | Cria (`title` 1–200, `description` ≤ 2000)  |
+| GET    | `/notebooks/:id` | ✅ S2  | Detalhe                                     |
+| PATCH  | `/notebooks/:id` | ✅ S2  | Atualiza `title` e/ou `description`         |
+| DELETE | `/notebooks/:id` | ✅ S2  | Exclui o caderno e tudo dele (204)          |
+
+Regras:
+
+- Campos desconhecidos (ex.: `user_id`) são rejeitados com `VALIDATION_ERROR`; o dono é sempre o usuário do token.
+- `description` vazia vira `null`. IDs inválidos respondem 400 sem consultar o banco.
+- Caderno inexistente **ou de outro usuário** responde 404 (o RLS impede a leitura; a API não revela se existe).
+
+Exemplo de caderno:
+
+```json
+{
+  "data": {
+    "id": "4d953157-8333-4da1-9997-645df39c8597",
+    "title": "Biologia celular",
+    "description": "Mitose e meiose",
+    "sourceCount": 0,
+    "sourceTypes": [],
+    "lastActivityAt": "2026-12-02T14:30:05.401Z",
+    "createdAt": "2026-12-02T14:30:05.401Z",
+    "updatedAt": "2026-12-02T14:30:05.401Z"
+  }
+}
+```
 
 ### Fontes
 

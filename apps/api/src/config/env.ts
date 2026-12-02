@@ -32,6 +32,10 @@ export const envSchema = z.object({
   // Integrations are optional during Sprint 0 and become required by the
   // features that depend on them (validated where they are used).
   SUPABASE_URL: optionalUrl,
+  // Chave pública (anon/publishable). Se ausente, reaproveita VITE_SUPABASE_ANON_KEY
+  // do mesmo .env. É usada com o token do usuário para que o RLS seja aplicado.
+  SUPABASE_ANON_KEY: optionalString,
+  VITE_SUPABASE_ANON_KEY: optionalString,
   SUPABASE_SERVICE_ROLE_KEY: optionalString,
   SUPABASE_STORAGE_BUCKET: z.string().min(1).default('sources'),
 
@@ -54,7 +58,8 @@ export function parseEnv(source: NodeJS.ProcessEnv): Env {
       .join('\n');
     throw new Error(`Invalid environment configuration:\n${issues}`);
   }
-  return result.data;
+  const data = result.data;
+  return { ...data, SUPABASE_ANON_KEY: data.SUPABASE_ANON_KEY ?? data.VITE_SUPABASE_ANON_KEY };
 }
 
 export const env = parseEnv(process.env);
@@ -62,7 +67,7 @@ export const env = parseEnv(process.env);
 /** Reports which external integrations are configured, without exposing values. */
 export function integrationStatus(config: Env = env) {
   return {
-    supabase: Boolean(config.SUPABASE_URL && config.SUPABASE_SERVICE_ROLE_KEY),
+    supabase: Boolean(config.SUPABASE_URL && config.SUPABASE_ANON_KEY),
     gemini: Boolean(config.GEMINI_API_KEY),
   };
 }
