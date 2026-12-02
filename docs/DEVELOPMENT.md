@@ -44,6 +44,15 @@
 - Testes de frontend (Vitest + Testing Library + jsdom): 5 testes de rotas e navegação
 - `.gitattributes` com `eol=lf` (checkout no Windows gerava CRLF e quebrava `format:check`)
 
+### Trabalho antecipado das Sprints 3/4 (sem banco)
+
+Branch `feat/document-processing`. Funções puras, testadas, ainda **não ligadas a rotas** (dependem de Supabase/Storage):
+
+- `processors/`: extração de PDF (por página), DOCX, PPTX (por slide), TXT/MD; erros sanitizados via `AppError`
+- `services/documents/chunker.ts`: chunking com overlap (~800 tokens, 120 de overlap), sem misturar páginas/slides
+- `utils/url-guard.ts`: proteção SSRF (apenas http/https, sem credenciais, bloqueia IPs privados/loopback/link-local e DNS que resolve para eles)
+- Pendente: busca/leitura de URL (fetch com limite de tamanho, timeout e revalidação de redirects), extração de HTML
+
 ## Pendente (próximas sprints)
 
 - Sprint 2 em diante: ver tabela do roadmap
