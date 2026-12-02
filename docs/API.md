@@ -171,13 +171,45 @@ Corpo: `{ "query": "…" (2–1000), "sourceIds"?: [uuid…] (só fontes do cade
 
 ### Conversas
 
-| Método | Rota                           | Status |
-| ------ | ------------------------------ | ------ |
-| GET    | `/notebooks/:id/conversations` | ⏳ S5  |
-| POST   | `/notebooks/:id/conversations` | ⏳ S5  |
-| GET    | `/conversations/:id/messages`  | ⏳ S5  |
-| POST   | `/conversations/:id/messages`  | ⏳ S5  |
-| DELETE | `/conversations/:id`           | ⏳ S5  |
+| Método | Rota                           | Status | Descrição                                                   |
+| ------ | ------------------------------ | ------ | ----------------------------------------------------------- |
+| GET    | `/notebooks/:id/conversations` | ✅ S5  | Conversas do caderno, mais recentes primeiro                |
+| POST   | `/notebooks/:id/conversations` | ✅ S5  | Cria: `{ "mode": "chat" \| "teacher" }` (201)               |
+| GET    | `/conversations/:id/messages`  | ✅ S5  | Histórico com as citações de cada resposta                  |
+| POST   | `/conversations/:id/messages`  | ✅ S5  | Pergunta: `{ "content": "…", "sourceIds"?: [uuid…] }` (201) |
+| PATCH  | `/conversations/:id`           | ✅ S5  | Renomeia: `{ "title": "…" }`                                |
+| DELETE | `/conversations/:id`           | ✅ S5  | Exclui a conversa e as mensagens (204)                      |
+
+Regras do tutor:
+
+- A resposta usa **só** os trechos recuperados do caderno (busca da Sprint 4, com o filtro de fontes opcional). Sem trecho relevante, o tutor responde que os materiais não cobrem o assunto, **sem chamar o modelo**, e `answeredFromSources` vem `false`.
+- O modelo devolve JSON (`answer`, `citations`, `answeredFromSources`) validado com Zod. Marcadores `[T3]` viram `[1]`, `[2]`… na ordem em que aparecem; marcadores que não apontam para trechos recuperados são removidos.
+- Pergunta e resposta só são gravadas depois de uma resposta válida: se a IA falhar (503), nada é salvo e a pergunta pode ser reenviada.
+- A primeira pergunta vira o título da conversa. As últimas 10 mensagens vão como histórico; os trechos vão só com a pergunta nova.
+- Limite de 30 perguntas por usuário a cada 5 minutos. As respostas podem levar mais de um minuto quando o Gemini está sobrecarregado.
+
+`POST /conversations/:id/messages` responde `{ "data": { "conversation": {…}, "question": {…}, "answer": {…} } }`, e cada resposta tem:
+
+```json
+{
+  "id": "…",
+  "role": "assistant",
+  "content": "Na metáfase, os cromossomos se alinham no plano equatorial da célula [1].",
+  "answeredFromSources": true,
+  "citations": [
+    {
+      "index": 1,
+      "chunkId": "…",
+      "sourceId": "…",
+      "sourceTitle": "biologia.md",
+      "quote": "A mitose é o processo…",
+      "pageNumber": null,
+      "slideNumber": null
+    }
+  ],
+  "createdAt": "2026-12-02T19:30:00.000Z"
+}
+```
 
 ### Materiais de estudo
 
