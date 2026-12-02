@@ -75,6 +75,41 @@ export type DocumentChunkRow = {
   user_id: string;
 };
 
+export type ConversationRow = {
+  created_at: string;
+  id: string;
+  mode: string;
+  notebook_id: string;
+  title: string | null;
+  updated_at: string;
+  user_id: string;
+};
+
+export type MessageRow = {
+  content: string;
+  conversation_id: string;
+  created_at: string;
+  id: string;
+  metadata: NonNullable<Json>;
+  role: string;
+  selected_source_ids: string[];
+  user_id: string;
+};
+
+export type MessageCitationRow = {
+  chunk_id: string | null;
+  citation_index: number;
+  created_at: string;
+  id: string;
+  message_id: string;
+  page_number: number | null;
+  quote: string | null;
+  similarity: number | null;
+  slide_number: number | null;
+  source_id: string | null;
+  user_id: string;
+};
+
 export type ProfileRow = {
   avatar_url: string | null;
   created_at: string;
@@ -112,6 +147,51 @@ export type Database = {
             'document_chunks_source_id_user_id_fkey',
             ['source_id', 'user_id'],
             'sources',
+            ['id', 'user_id']
+          >,
+        ]
+      >;
+      conversations: Table<
+        ConversationRow,
+        Partial<ConversationRow> & Pick<ConversationRow, 'notebook_id' | 'user_id'>,
+        Partial<Pick<ConversationRow, 'title' | 'updated_at'>>,
+        [NotebookFk<'conversations'>]
+      >;
+      messages: Table<
+        MessageRow,
+        Partial<MessageRow> & Pick<MessageRow, 'content' | 'conversation_id' | 'role' | 'user_id'>,
+        Partial<MessageRow>,
+        [
+          Rel<
+            'messages_conversation_id_user_id_fkey',
+            ['conversation_id', 'user_id'],
+            'conversations',
+            ['id', 'user_id']
+          >,
+        ]
+      >;
+      message_citations: Table<
+        MessageCitationRow,
+        Partial<MessageCitationRow> &
+          Pick<MessageCitationRow, 'citation_index' | 'message_id' | 'user_id'>,
+        Partial<MessageCitationRow>,
+        [
+          Rel<
+            'message_citations_message_id_user_id_fkey',
+            ['message_id', 'user_id'],
+            'messages',
+            ['id', 'user_id']
+          >,
+          Rel<
+            'message_citations_source_id_user_id_fkey',
+            ['source_id', 'user_id'],
+            'sources',
+            ['id', 'user_id']
+          >,
+          Rel<
+            'message_citations_chunk_id_user_id_fkey',
+            ['chunk_id', 'user_id'],
+            'document_chunks',
             ['id', 'user_id']
           >,
         ]

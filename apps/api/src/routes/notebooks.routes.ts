@@ -12,9 +12,10 @@ import {
   uploadSource,
 } from '../controllers/sources.controller.js';
 import { requireAuth } from '../middlewares/require-auth.js';
-import { searchLimiter } from '../middlewares/search-limit.js';
+import { searchLimiter } from '../middlewares/ai-limits.js';
 import { singleFileUpload, sourceCreationLimiter } from '../middlewares/upload.js';
 import { searchNotebook } from '../controllers/search.controller.js';
+import { createConversation, listConversations } from '../controllers/tutor.controller.js';
 
 /** Montado em /notebooks. Todas as rotas exigem usuário autenticado. */
 export const notebooksRoutes = Router();
@@ -31,3 +32,5 @@ notebooksRoutes.get('/:id/sources', listNotebookSources);
 notebooksRoutes.post('/:id/sources', sourceCreationLimiter, singleFileUpload, uploadSource);
 notebooksRoutes.post('/:id/sources/url', sourceCreationLimiter, addUrlSource);
 notebooksRoutes.post('/:id/search', searchLimiter, searchNotebook);
+notebooksRoutes.get('/:id/conversations', listConversations);
+notebooksRoutes.post('/:id/conversations', createConversation);
