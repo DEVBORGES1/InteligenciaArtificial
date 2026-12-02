@@ -34,7 +34,7 @@ export function SettingsPage() {
         description="Preferências da aplicação e estado do sistema."
       />
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <SectionCard titleId="preferences-title" title="Preferências">
           <div className="flex items-start justify-between gap-6">
             <div>

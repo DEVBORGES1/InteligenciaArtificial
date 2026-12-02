@@ -54,9 +54,9 @@ export function DashboardPage() {
         <StudyStatsRow stats={workspace.stats} />
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <SectionCard
-          className="xl:col-span-2"
+          className="min-w-0 xl:col-span-2"
           titleId="recent-notebooks-title"
           title={<>Cadernos recentes {demo}</>}
           actions={
@@ -86,7 +86,7 @@ export function DashboardPage() {
               }
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {recentNotebooks.map((notebook) => (
                 <NotebookCard key={notebook.id} notebook={notebook} {...notebookActions} />
               ))}

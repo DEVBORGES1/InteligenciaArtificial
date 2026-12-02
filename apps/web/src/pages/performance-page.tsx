@@ -37,7 +37,7 @@ export function PerformancePage() {
         />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <StatCard
               icon={ClipboardCheck}
               label="Simulados realizados"
@@ -51,7 +51,7 @@ export function PerformancePage() {
             <StatCard icon={Target} label="Taxa de acerto" value={formatPercent(stats.accuracy)} />
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <SectionCard
               titleId="review-topics-title"
               title={<>Assuntos para revisar {demo}</>}

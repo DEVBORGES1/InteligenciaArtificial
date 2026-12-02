@@ -36,7 +36,7 @@ export function FlashcardsPage() {
           }
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {decks.map((deck) => {
             const progress = deck.cardCount === 0 ? 0 : deck.reviewedCount / deck.cardCount;
             return (

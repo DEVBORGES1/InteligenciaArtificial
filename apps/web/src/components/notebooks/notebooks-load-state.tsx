@@ -6,7 +6,7 @@ import { Skeleton } from '../ui/skeleton';
 export function NotebookGridSkeleton({ count = 3 }: { count?: number }) {
   return (
     <div
-      className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
       role="status"
       aria-label="Carregando cadernos"
     >
