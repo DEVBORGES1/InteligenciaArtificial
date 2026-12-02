@@ -1,54 +1,103 @@
-import { FileUp, Link2 } from 'lucide-react';
-import { Badge } from '../ui/badge';
-import { Button } from '../ui/button';
+import { ArrowRight, FolderPlus } from 'lucide-react';
+import { useId, useState } from 'react';
+import { useDemoMode } from '@/hooks/use-demo-mode';
+import { useNotebooks } from '@/hooks/use-notebooks';
+import { sourcesApi } from '@/services/sources';
+import { notebookPath } from '../layout/nav-items';
+import { Button, ButtonLink } from '../ui/button';
 import { Dialog } from '../ui/dialog';
+import { SourceUploader } from './source-uploader';
 
-const FORMATS = ['PDF', 'DOCX', 'PPTX', 'TXT', 'Markdown', 'URL'];
+/** Adds files or a web page to a notebook chosen in the dialog. */
+export function AddMaterialDialog({
+  open,
+  onClose,
+  onCreateNotebook,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onCreateNotebook: () => void;
+}) {
+  const { notebooks, refresh } = useNotebooks();
+  const { enabled: demo } = useDemoMode();
+  const selectId = useId();
+  const [chosenId, setChosenId] = useState('');
+  const [added, setAdded] = useState(false);
+  const notebookId = notebooks.some((item) => item.id === chosenId)
+    ? chosenId
+    : (notebooks[0]?.id ?? '');
 
-/**
- * Entry point for adding sources. Uploading arrives with Sprint 3 (Storage and
- * processing), so the actions are shown disabled until then — nothing is faked.
- */
-export function AddMaterialDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const afterAdd = () => {
+    setAdded(true);
+    refresh();
+  };
+
+  function close() {
+    setAdded(false);
+    onClose();
+  }
+
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={close}
       title="Adicionar material"
       description="Envie arquivos ou importe páginas da web para um caderno."
       footer={
-        <Button variant="secondary" onClick={onClose}>
-          Fechar
-        </Button>
+        <>
+          {added && notebookId && (
+            <ButtonLink to={notebookPath(notebookId)} variant="secondary" onClick={close}>
+              Abrir caderno <ArrowRight />
+            </ButtonLink>
+          )}
+          <Button variant={added ? 'primary' : 'secondary'} onClick={close}>
+            {added ? 'Concluir' : 'Fechar'}
+          </Button>
+        </>
       }
     >
-      <div className="space-y-4">
-        <div
-          aria-disabled="true"
-          className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border-strong bg-card px-6 py-8 text-center opacity-70"
-        >
-          <FileUp className="size-7 text-subtle" aria-hidden />
-          <p className="font-medium">Arraste arquivos ou clique para selecionar</p>
-          <div className="flex flex-wrap justify-center gap-1.5">
-            {FORMATS.map((format) => (
-              <Badge key={format}>{format}</Badge>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 opacity-70">
-          <Link2 className="size-4 text-subtle" aria-hidden />
-          <span className="text-sm text-subtle">https://exemplo.com/artigo</span>
-        </div>
-
-        <p className="flex items-start gap-2 rounded-xl border border-border bg-surface p-3 text-sm text-muted">
-          <Badge tone="primary" className="mt-0.5">
-            Em breve
-          </Badge>
-          O envio de arquivos e links chega na próxima etapa. Por enquanto, crie seus cadernos para
-          organizar os assuntos.
+      {!open ? null : demo ? (
+        <p className="text-sm text-muted">
+          Desative o modo demonstração em Configurações para adicionar materiais aos seus cadernos.
         </p>
-      </div>
+      ) : notebooks.length === 0 ? (
+        <div className="space-y-4 text-sm text-muted">
+          <p>Os materiais ficam organizados em cadernos. Crie o primeiro para começar.</p>
+          <Button
+            onClick={() => {
+              close();
+              onCreateNotebook();
+            }}
+          >
+            <FolderPlus /> Criar caderno
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          <div className="space-y-1.5">
+            <label htmlFor={selectId} className="block text-sm font-medium">
+              Caderno
+            </label>
+            <select
+              id={selectId}
+              value={notebookId}
+              onChange={(event) => setChosenId(event.target.value)}
+              className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm text-fg hover:border-border-strong focus:border-primary-light focus:outline-none"
+            >
+              {notebooks.map((notebook) => (
+                <option key={notebook.id} value={notebook.id}>
+                  {notebook.title}
+                </option>
+              ))}
+            </select>
+          </div>
+          <SourceUploader
+            key={notebookId}
+            onUpload={(file) => sourcesApi.upload(notebookId, file).then(afterAdd)}
+            onAddUrl={(url) => sourcesApi.addUrl(notebookId, url).then(afterAdd)}
+          />
+        </div>
+      )}
     </Dialog>
   );
 }

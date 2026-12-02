@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createAuth, renderApp, TEST_USER } from './test/render-app';
 
@@ -131,7 +131,8 @@ describe('password recovery', () => {
   });
 
   it('saves the new password and enters the app', async () => {
-    const auth = createAuth({ isPasswordRecovery: true });
+    // Arrived from the recovery link; once the password is saved, recovery ends.
+    const auth = createAuth();
     const { user, router } = renderApp({ path: '/redefinir-senha', auth });
 
     await user.type(await screen.findByLabelText('Nova senha'), 'novaSenha9');
@@ -139,7 +140,7 @@ describe('password recovery', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar nova senha' }));
 
     expect(auth.updatePassword).toHaveBeenCalledWith('novaSenha9');
-    expect(router.state.location.pathname).toBe('/');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 });
 

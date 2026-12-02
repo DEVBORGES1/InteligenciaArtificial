@@ -18,6 +18,7 @@ export interface NavItem {
 export const ROUTES = {
   dashboard: '/',
   materials: '/materiais',
+  notebook: '/cadernos/:id',
   flashcards: '/flashcards',
   quizzes: '/simulados',
   performance: '/desempenho',
@@ -28,6 +29,8 @@ export const ROUTES = {
   forgotPassword: '/recuperar-senha',
   resetPassword: '/redefinir-senha',
 } as const;
+
+export const notebookPath = (id: string) => `/cadernos/${id}`;
 
 export const PRIMARY_NAV: NavItem[] = [
   { label: 'Dashboard', to: ROUTES.dashboard, icon: LayoutDashboard },

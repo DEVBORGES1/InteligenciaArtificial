@@ -87,7 +87,11 @@ function AppShell() {
         </main>
       </div>
 
-      <AddMaterialDialog open={addMaterialOpen} onClose={() => setAddMaterialOpen(false)} />
+      <AddMaterialDialog
+        open={addMaterialOpen}
+        onClose={() => setAddMaterialOpen(false)}
+        onCreateNotebook={openCreateNotebook}
+      />
       <NotebookFormDialog
         key={notebookForm ? (notebookForm.notebook?.id ?? 'new') : 'closed'}
         open={notebookForm !== null}

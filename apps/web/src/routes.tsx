@@ -10,6 +10,7 @@ import { DashboardPage } from './pages/dashboard-page';
 import { FlashcardsPage } from './pages/flashcards-page';
 import { HistoryPage } from './pages/history-page';
 import { MaterialsPage } from './pages/materials-page';
+import { NotebookPage } from './pages/notebook-page';
 import { NotFoundPage } from './pages/not-found-page';
 import { PerformancePage } from './pages/performance-page';
 import { QuizzesPage } from './pages/quizzes-page';
@@ -33,6 +34,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: ROUTES.dashboard, Component: DashboardPage },
           { path: ROUTES.materials, Component: MaterialsPage },
+          { path: ROUTES.notebook, Component: NotebookPage },
           { path: ROUTES.flashcards, Component: FlashcardsPage },
           { path: ROUTES.quizzes, Component: QuizzesPage },
           { path: ROUTES.performance, Component: PerformancePage },

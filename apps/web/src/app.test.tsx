@@ -108,7 +108,8 @@ describe('add material dialog', () => {
     await user.click(screen.getAllByRole('button', { name: 'Adicionar material' })[0]!);
     const dialog = await screen.findByRole('dialog', { name: 'Adicionar material' });
     expect(dialog).toHaveAttribute('open');
-    expect(within(dialog).getByText('Em breve')).toBeInTheDocument();
+    // Without notebooks, the dialog first asks to create one.
+    expect(within(dialog).getByRole('button', { name: 'Criar caderno' })).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Fechar diálogo' }));
     await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
