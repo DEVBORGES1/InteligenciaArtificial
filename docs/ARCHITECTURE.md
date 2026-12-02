@@ -149,9 +149,17 @@ Decisões:
 - **URLs:** buscadas com `node:http`/`node:https` e um `lookup` que recusa IPs privados no momento da conexão (anti DNS rebinding), redirecionamentos manuais revalidados, timeout e limite de tamanho. Não se usa o pacote `undici`: importá-lo substitui o dispatcher global do `fetch` do Node, afetando todas as chamadas ao Supabase.
 - **HTML:** texto principal via `@mozilla/readability` sobre `linkedom`, com fallback para o texto do `<body>` sem scripts, menus e rodapés.
 
-## 6. RAG (planejado — Sprints 4 e 5)
+## 6. RAG (busca: Sprint 4 · respostas com citações: Sprint 5)
 
-Busca vetorial em função SQL (`match_document_chunks`) com filtros obrigatórios por `user_id` e `notebook_id`, filtro opcional por fontes selecionadas, similaridade mínima e limite configuráveis. O contexto montado inclui identificadores de trecho; o modelo devolve citações em JSON validado com Zod, e somente citações que apontam para trechos efetivamente recuperados são persistidas.
+**Indexação** (no pipeline de fontes): cada trecho recebe um embedding `gemini-embedding-2` com `taskType: RETRIEVAL_DOCUMENT`, o título da fonte como `title` e `outputDimensionality: 768` (a mesma dimensão da coluna `vector(768)`). As chamadas usam `batchEmbedContents` em lotes de até 100 textos, com até 3 tentativas em 429/5xx. Falha da IA vira fonte `failed` com mensagem genérica; a mensagem do provedor nunca chega ao usuário.
+
+**Busca** (`POST /notebooks/:id/search`): a pergunta é embutida com `RETRIEVAL_QUERY` e a função SQL `match_document_chunks` (com o token do usuário) devolve os trechos mais próximos por distância de cosseno no índice HNSW. A função filtra explicitamente por `auth.uid()` além do RLS, por `notebook_id` e, opcionalmente, pelas fontes selecionadas, com limite (`RAG_MATCH_COUNT`, padrão 8) e similaridade mínima (`RAG_MIN_SIMILARITY`, padrão 0,60).
+
+Fatos verificados na API real (dezembro de 2026): `gemini-embedding-2` aceita até 8.192 tokens por texto; `outputDimensionality: 768` funciona e os vetores voltam normalizados; lotes acima de 100 são recusados; `taskType`/`outputDimensionality` no topo da requisição estão obsoletos em favor de `embedContentConfig`.
+
+Calibragem do limite: numa amostra pequena (biologia, história, química), trechos relevantes ficaram entre 0,62 e 0,82 e trechos sem relação entre 0,50 e 0,60. Reavaliar com materiais reais.
+
+**Sprint 5:** o contexto montado inclui identificadores de trecho; o modelo devolve citações em JSON validado com Zod, e somente citações que apontam para trechos efetivamente recuperados são persistidas.
 
 ## 7. Decisões técnicas registradas
 

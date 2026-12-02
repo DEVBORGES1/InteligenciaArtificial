@@ -131,10 +131,40 @@ Exemplo de fonte:
     "sizeBytes": 944,
     "pageCount": 2,
     "chunkCount": 2,
+    "embeddedCount": 2,
     "errorMessage": null,
     "processedAt": "2026-12-02T14:57:10.112Z",
     "createdAt": "2026-12-02T14:57:08.903Z",
     "updatedAt": "2026-12-02T14:57:10.115Z"
+  }
+}
+```
+
+### Busca semântica
+
+| Método | Rota                    | Status | Descrição                                   |
+| ------ | ----------------------- | ------ | ------------------------------------------- |
+| POST   | `/notebooks/:id/search` | ✅ S4  | Trechos mais relevantes do caderno (com IA) |
+
+Corpo: `{ "query": "…" (2–1000), "sourceIds"?: [uuid…] (só fontes do caderno), "limit"?: 1–20 }`. Resultados com similaridade abaixo de `RAG_MIN_SIMILARITY` não são devolvidos. Fontes sem embeddings (processadas antes da Sprint 4) não aparecem até serem reprocessadas; `embeddedCount < chunkCount` na fonte indica isso. Limite de 60 buscas por usuário a cada 5 minutos. Sem `GEMINI_API_KEY`, responde 503.
+
+```json
+{
+  "data": {
+    "query": "quais são as fases da mitose?",
+    "results": [
+      {
+        "chunkId": "…",
+        "sourceId": "…",
+        "sourceTitle": "Mitose.pdf",
+        "sourceType": "pdf",
+        "chunkIndex": 0,
+        "content": "Pagina 1: a mitose divide a celula em duas celulas filhas.",
+        "pageNumber": 1,
+        "slideNumber": null,
+        "similarity": 0.682
+      }
+    ]
   }
 }
 ```

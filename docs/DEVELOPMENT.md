@@ -2,7 +2,7 @@
 
 ## Sprint atual
 
-**Sprint 3 — Gerenciamento de documentos: CONCLUÍDO** (branch `feat/document-management`, aguardando revisão)
+**Sprint 4 — Motor RAG: CONCLUÍDO** (branch `feat/rag-engine`, aguardando revisão)
 
 ## Roadmap
 
@@ -12,7 +12,7 @@
 | 1      | Design system e dashboard   | A               | CONCLUÍDO |
 | 2      | Supabase e autenticação     | A               | CONCLUÍDO |
 | 3      | Gerenciamento de documentos | A               | CONCLUÍDO |
-| 4      | Motor RAG                   | A               | PENDENTE  |
+| 4      | Motor RAG                   | A               | CONCLUÍDO |
 | 5      | Tutor de IA                 | A               | PENDENTE  |
 | 6      | Materiais de aprendizagem   | A (parcial) / B | PENDENTE  |
 | 7      | Simulados inteligentes      | A (parcial) / B | PENDENTE  |
@@ -104,9 +104,21 @@ Web:
 
 Verificação de ponta a ponta no JVProject (API e navegador, usuários de teste removidos depois): PDF de 2 páginas e PPTX de 2 slides processados com página/slide em cada trecho; DOCX e TXT processados; PDF falso recusado; URL de metadados da nuvem recusada; usuário B recebe 404 em tudo do usuário A; reinício no meio do processamento vira `failed` e o reprocessamento funciona; exclusões não deixam arquivos no Storage.
 
+### Sprint 4
+
+- Embeddings `gemini-embedding-2` (768 dimensões, `RETRIEVAL_DOCUMENT` com título da fonte) gerados no processamento, em lotes de 100 com novas tentativas; erros da IA viram `failed` com mensagem genérica
+- Modelos e parâmetros conferidos na API real: lista de modelos da chave, esquema REST oficial (`$discovery`) e chamadas de teste (768 dimensões, vetores normalizados, lote máximo de 100)
+- `POST /notebooks/:id/search`: pergunta embutida com `RETRIEVAL_QUERY`, busca HNSW por cosseno com filtro por usuário (RLS + `auth.uid()` explícito na função), caderno e fontes selecionadas; limite de 60 buscas por 5 minutos
+- Migration `20261202183046_match_chunks_user_filter`: filtro explícito por usuário em `match_document_chunks`
+- Fontes informam `embeddedCount`; as processadas antes da Sprint 4 aparecem com aviso para reprocessar
+- Web: painel "Buscar nos materiais" na página do caderno, com filtro por fontes, trecho, fonte, página/slide e similaridade
+- Testes: 132 na API e 71 no web
+- Verificação de ponta a ponta no JVProject com o Gemini real: perguntas de biologia, história e química encontram a fonte certa em primeiro lugar (0,71–0,82); pergunta sem relação não retorna nada; filtro por fonte respeitado; usuário B recebe 404 no caderno de A; fonte sem vetores avisa e volta à busca após reprocessar
+
 ## Pendente (próximas sprints)
 
-- Embeddings dos trechos e busca vetorial — Sprint 4 (requer `GEMINI_API_KEY`)
+- Tutor com respostas e citações (Sprint 5) usando `retrieveChunks`
+- Calibrar `RAG_MIN_SIMILARITY` com materiais reais (amostra atual é pequena)
 - PDFs escaneados (sem texto) não são suportados: exigiriam OCR
 - Fila em memória assume uma única instância da API (ver ARCHITECTURE §5)
 - `GET /dashboard` agregado no backend — Sprint 8 (hoje os indicadores são derivados no frontend)
@@ -118,7 +130,8 @@ Verificação de ponta a ponta no JVProject (API e navegador, usuários de teste
 ## Problemas conhecidos
 
 - **TypeScript fixado em 6.0.x:** `typescript-eslint` 8.74 aceita TS `< 6.1`. Atualizar para TS 7 só quando houver suporte.
-- **Integrações:** Supabase configurado (JVProject); Gemini ainda sem chave (obrigatório a partir da Sprint 4).
+- **Integrações:** Supabase (JVProject) e Gemini configurados.
+- **Histórico de migrations:** as 6 primeiras foram aplicadas pelo SQL Editor e não aparecem no histórico do Supabase; a partir de `20261202183046` elas são aplicadas como migrations registradas, com o mesmo nome de arquivo.
 - **Node 22.19+:** exigido pelas dependências atuais (`engines` no `package.json`).
 - **E-mails do Supabase:** o SMTP padrão do Supabase tem limite baixo de envios por hora (confirmação e redefinição de senha). Para uso real, configurar um SMTP próprio no painel.
 - **Bundle do frontend:** o build avisa que o chunk principal passou de 500 kB (supabase-js). Dividir rotas com `lazy` quando houver mais páginas.
@@ -129,7 +142,8 @@ Verificação de ponta a ponta no JVProject (API e navegador, usuários de teste
 
 1. Revisar e aprovar as Sprints 2 e 3
 2. No painel do Supabase (Authentication → URL Configuration): `Site URL` = `http://localhost:5173` e incluir `http://localhost:5173/**` em Redirect URLs (links de confirmação e de redefinição de senha)
-3. Sprint 4 — Motor RAG (precisa de `GEMINI_API_KEY` no `.env`)
+3. Sprint 5 — Tutor de IA
+4. Revogar a chave do Gemini que foi colada no chat e usar uma nova no `.env`
 
 ## Como executar
 
