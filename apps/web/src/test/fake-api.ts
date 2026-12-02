@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import type { NotebookDto } from '@/services/notebooks';
 import type { SourceDto } from '@/services/sources';
+import type { ConversationDto, MessageDto } from '@/services/tutor';
 
 const json = (status: number, body: unknown) =>
   new Response(status === 204 ? null : JSON.stringify(body), {
@@ -30,6 +31,8 @@ export function createFakeNotebooksApi(
 ) {
   let notebooks = [...initial];
   let sources = [...initialSources];
+  let conversations: ConversationDto[] = [];
+  let messages: (MessageDto & { conversationId: string })[] = [];
   let sequence = 0;
   const now = () => new Date(Date.UTC(2026, 11, 2, 12, 0, ++sequence)).toISOString();
 
@@ -59,6 +62,93 @@ export function createFakeNotebooksApi(
     const url = new URL(String(input), 'http://localhost');
     const method = (init.method ?? 'GET').toUpperCase();
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : {};
+
+    const notebookConversations = /\/notebooks\/([^/]+)\/conversations$/.exec(url.pathname);
+    if (notebookConversations) {
+      const notebookId = notebookConversations[1]!;
+      if (!notebooks.some((nb) => nb.id === notebookId)) return notFound('Caderno');
+      if (method === 'GET') {
+        return json(200, { data: conversations.filter((c) => c.notebookId === notebookId) });
+      }
+      const at = now();
+      const created: ConversationDto = {
+        id: `conv-${sequence}`,
+        notebookId,
+        title: null,
+        mode: body.mode ?? 'chat',
+        createdAt: at,
+        updatedAt: at,
+      };
+      conversations = [created, ...conversations];
+      return json(201, { data: created });
+    }
+
+    const conversationMatch = /\/conversations\/([^/]+)(\/messages)?$/.exec(url.pathname);
+    if (conversationMatch) {
+      const [, conversationId, isMessages] = conversationMatch;
+      const conversation = conversations.find((c) => c.id === conversationId);
+      if (!conversation) return notFound('Conversa');
+      if (!isMessages && method === 'DELETE') {
+        conversations = conversations.filter((c) => c.id !== conversationId);
+        messages = messages.filter((m) => m.conversationId !== conversationId);
+        return json(204, null);
+      }
+      if (method === 'GET') {
+        return json(200, { data: messages.filter((m) => m.conversationId === conversationId) });
+      }
+      // POST a question. "falha" simulates an AI outage; "bolo" is not in the materials.
+      if (/falha/i.test(body.content)) {
+        return json(503, {
+          error: { code: 'SERVICE_UNAVAILABLE', message: 'O tutor está indisponível no momento.' },
+        });
+      }
+      const source = sources.find(
+        (item) => item.notebookId === conversation.notebookId && item.embeddedCount > 0,
+      );
+      const covered = !/bolo/i.test(body.content) && source;
+      const question = {
+        id: `msg-${++sequence}`,
+        conversationId: conversationId!,
+        role: 'user' as const,
+        content: body.content,
+        selectedSourceIds: body.sourceIds ?? [],
+        answeredFromSources: null,
+        citations: [],
+        createdAt: now(),
+      };
+      const answer = {
+        id: `msg-${++sequence}`,
+        conversationId: conversationId!,
+        role: 'assistant' as const,
+        content: covered
+          ? `**Resposta** sobre ${body.content} [1].\n\n- primeiro ponto\n- segundo ponto`
+          : 'Não encontrei nos seus materiais deste caderno informações sobre isso.',
+        selectedSourceIds: [],
+        answeredFromSources: Boolean(covered),
+        citations: covered
+          ? [
+              {
+                index: 1,
+                chunkId: 'chunk-1',
+                sourceId: source.id,
+                sourceTitle: source.title,
+                quote: `Trecho citado de ${source.title}.`,
+                pageNumber: 2,
+                slideNumber: null,
+              },
+            ]
+          : [],
+        createdAt: now(),
+      };
+      messages = [...messages, question, answer];
+      const updated = {
+        ...conversation,
+        title: conversation.title ?? body.content,
+        updatedAt: now(),
+      };
+      conversations = conversations.map((c) => (c.id === conversationId ? updated : c));
+      return json(201, { data: { conversation: updated, question, answer } });
+    }
 
     const search = /\/notebooks\/([^/]+)\/search$/.exec(url.pathname);
     if (search) {
@@ -185,6 +275,9 @@ export function createFakeNotebooksApi(
     },
     get sources() {
       return sources;
+    },
+    get conversations() {
+      return conversations;
     },
   };
 }

@@ -19,6 +19,7 @@ export const ROUTES = {
   dashboard: '/',
   materials: '/materiais',
   notebook: '/cadernos/:id',
+  tutor: '/cadernos/:id/tutor',
   flashcards: '/flashcards',
   quizzes: '/simulados',
   performance: '/desempenho',
@@ -31,6 +32,7 @@ export const ROUTES = {
 } as const;
 
 export const notebookPath = (id: string) => `/cadernos/${id}`;
+export const tutorPath = (id: string) => `/cadernos/${id}/tutor`;
 
 export const PRIMARY_NAV: NavItem[] = [
   { label: 'Dashboard', to: ROUTES.dashboard, icon: LayoutDashboard },

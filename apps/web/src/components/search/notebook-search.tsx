@@ -1,10 +1,10 @@
 import { Search, SearchX } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
-import { cn } from '@/lib/cn';
 import { formatPercent } from '@/lib/format';
 import { ApiError } from '@/services/api';
 import { searchApi, type SearchResult } from '@/services/search';
-import type { SourceDto } from '@/services/sources';
+import { searchableSources, type SourceDto } from '@/services/sources';
+import { SourceFilter } from '../sources/source-filter';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { EmptyState } from '../ui/empty-state';
@@ -32,9 +32,7 @@ export function NotebookSearch({
   const [error, setError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
 
-  const searchable = sources.filter(
-    (source) => source.status === 'ready' && source.embeddedCount > 0,
-  );
+  const searchable = searchableSources(sources);
   // Drop selections whose source disappeared or stopped being searchable.
   const activeSelection = selected.filter((id) => searchable.some((source) => source.id === id));
 
@@ -102,36 +100,7 @@ export function NotebookSearch({
           </Button>
         </div>
 
-        {searchable.length > 1 && (
-          <fieldset>
-            <legend className="mb-1.5 text-xs text-subtle">
-              {activeSelection.length === 0
-                ? 'Buscando em todas as fontes. Toque para limitar:'
-                : 'Buscando apenas nas fontes marcadas:'}
-            </legend>
-            <div className="flex flex-wrap gap-1.5">
-              {searchable.map((source) => {
-                const on = activeSelection.includes(source.id);
-                return (
-                  <button
-                    key={source.id}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggle(source.id)}
-                    className={cn(
-                      'max-w-full truncate rounded-full border px-2.5 py-1 text-xs transition-colors',
-                      on
-                        ? 'border-primary-light bg-primary-subtle text-fg'
-                        : 'border-border bg-card text-muted hover:border-border-strong hover:text-fg',
-                    )}
-                  >
-                    {source.title}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-        )}
+        <SourceFilter sources={searchable} selected={activeSelection} onToggle={toggle} />
         <FormError message={error} />
       </form>
 
