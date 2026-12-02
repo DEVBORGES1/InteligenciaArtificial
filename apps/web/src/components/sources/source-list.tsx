@@ -13,7 +13,12 @@ import { useState, type FormEvent } from 'react';
 import { formatRelativeTime, plural } from '@/lib/format';
 import { SOURCE_TYPE_LABEL } from '@/lib/labels';
 import { ApiError } from '@/services/api';
-import type { SourceDto, SourceStatus, SourceType } from '@/services/sources';
+import {
+  needsReindex,
+  type SourceDto,
+  type SourceStatus,
+  type SourceType,
+} from '@/services/sources';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
@@ -120,6 +125,12 @@ export function SourceList({ sources, actions }: { sources: SourceDto[]; actions
                 <p className="mt-0.5 text-xs break-words text-subtle">
                   {details(source).join(' · ')}
                 </p>
+                {needsReindex(source) && (
+                  <p className="mt-1.5 text-sm text-warning">
+                    Sem índice de busca (adicionada antes da busca inteligente). Use “Reprocessar”
+                    para incluí-la nas buscas.
+                  </p>
+                )}
                 {source.status === 'failed' && source.errorMessage && (
                   <p className="mt-1.5 text-sm text-primary-light">{source.errorMessage}</p>
                 )}
