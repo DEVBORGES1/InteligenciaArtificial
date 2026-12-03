@@ -35,6 +35,17 @@ export const sourceStorage = {
     return Buffer.from(await data.arrayBuffer());
   },
 
+  /** Like `download`, but `null` when the object does not exist (upload never finished). */
+  async downloadIfExists(db: DbClient, path: string): Promise<Buffer | null> {
+    const { data, error } = await bucket(db).download(path);
+    if (error) {
+      // Supabase answers a missing object with 404 (older versions: 400 + statusCode "404").
+      if (error.status === 404 || error.statusCode === '404') return null;
+      throw storageFailure('Storage download failed', error);
+    }
+    return data ? Buffer.from(await data.arrayBuffer()) : null;
+  },
+
   /** Best effort: a leftover file must not make the user-facing action fail. */
   async removeQuietly(db: DbClient, paths: string[]): Promise<void> {
     if (paths.length === 0) return;

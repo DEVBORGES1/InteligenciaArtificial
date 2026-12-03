@@ -6,6 +6,7 @@ import { sourcesRepository, type SourceDto } from '../src/repositories/sources.r
 import { verifyAccessToken } from '../src/services/auth.service.js';
 import { processingQueue } from '../src/services/sources/processing-queue.js';
 import { sourceStorage } from '../src/services/sources/storage.js';
+import { AppError } from '../src/utils/app-error.js';
 import type * as StorageModule from '../src/services/sources/storage.js';
 
 vi.mock('../src/services/auth.service.js', () => ({
@@ -14,7 +15,7 @@ vi.mock('../src/services/auth.service.js', () => ({
 vi.mock('../src/config/supabase.js', () => ({ createUserClient: vi.fn(() => ({ fake: 'db' })) }));
 vi.mock('../src/services/sources/storage.js', async (importOriginal) => ({
   ...(await importOriginal<typeof StorageModule>()),
-  sourceStorage: { upload: vi.fn(), removeQuietly: vi.fn() },
+  sourceStorage: { upload: vi.fn(), removeQuietly: vi.fn(), downloadIfExists: vi.fn() },
 }));
 vi.mock('../src/services/sources/processing-queue.js', () => ({
   processingQueue: { enqueue: vi.fn(), isTracked: vi.fn(() => false) },
@@ -197,6 +198,106 @@ describe('sources API', () => {
         });
 
       expect(res.status).toBe(401);
+    });
+  });
+
+  describe('direct upload', () => {
+    const uploads = `/api/v1/notebooks/${NB}/sources/uploads`;
+    const complete = (id = SRC) => `${uploads}/${id}/complete`;
+    const storagePath = `user-1/${NB}/${SRC}/file.pdf`;
+
+    it('reserves a storage path under the user folder', async () => {
+      const res = await request(app)
+        .post(uploads)
+        .set(auth)
+        .send({ fileName: 'aula.pdf', size: 1024 });
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.sourceId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(res.body.data.path).toBe(`user-1/${NB}/${res.body.data.sourceId}/file.pdf`);
+    });
+
+    it('ignores folders in the file name when building the path', async () => {
+      const res = await request(app)
+        .post(uploads)
+        .set(auth)
+        .send({ fileName: '../../outro/aula.pdf', size: 1024 });
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.path).toBe(`user-1/${NB}/${res.body.data.sourceId}/file.pdf`);
+    });
+
+    it('rejects unsupported formats and large files before the upload', async () => {
+      const exe = await request(app).post(uploads).set(auth).send({ fileName: 'x.exe', size: 10 });
+      const big = await request(app)
+        .post(uploads)
+        .set(auth)
+        .send({ fileName: 'grande.pdf', size: 21 * 1024 * 1024 });
+
+      expect(exe.status).toBe(415);
+      expect(big.status).toBe(413);
+      expect(big.body.error.message).toBe('O arquivo excede o limite de 20 MB.');
+    });
+
+    it('answers 404 for a notebook of someone else', async () => {
+      vi.mocked(notebooksRepository.findById).mockResolvedValue(null);
+      const res = await request(app).post(uploads).set(auth).send({ fileName: 'a.pdf', size: 1 });
+      expect(res.status).toBe(404);
+    });
+
+    it('registers the uploaded file and queues it', async () => {
+      vi.mocked(sourceStorage.downloadIfExists).mockResolvedValue(Buffer.from('%PDF-1.7 conteúdo'));
+
+      const res = await request(app).post(complete()).set(auth).send({ fileName: 'aula.pdf' });
+
+      expect(res.status).toBe(201);
+      expect(sourceStorage.downloadIfExists).toHaveBeenCalledWith(expect.anything(), storagePath);
+      expect(repo.create.mock.calls[0]![1]).toMatchObject({
+        id: SRC,
+        user_id: 'user-1',
+        notebook_id: NB,
+        title: 'aula.pdf',
+        type: 'pdf',
+        storage_path: storagePath,
+        mime_type: 'application/pdf',
+        size_bytes: 18,
+      });
+      expect(queue.enqueue).toHaveBeenCalledWith({ sourceId: SRC, accessToken: 'token' });
+    });
+
+    it('answers 400 when the file never reached storage', async () => {
+      vi.mocked(sourceStorage.downloadIfExists).mockResolvedValue(null);
+
+      const res = await request(app).post(complete()).set(auth).send({ fileName: 'aula.pdf' });
+
+      expect(res.status).toBe(400);
+      expect(repo.create).not.toHaveBeenCalled();
+    });
+
+    it('deletes a stored file whose content does not match its extension', async () => {
+      vi.mocked(sourceStorage.downloadIfExists).mockResolvedValue(Buffer.from('texto'));
+
+      const res = await request(app).post(complete()).set(auth).send({ fileName: 'aula.pdf' });
+
+      expect(res.status).toBe(400);
+      expect(sourceStorage.removeQuietly).toHaveBeenCalledWith(expect.anything(), [storagePath]);
+      expect(repo.create).not.toHaveBeenCalled();
+    });
+
+    it('answers 409 when the upload was already registered, keeping the file', async () => {
+      vi.mocked(sourceStorage.downloadIfExists).mockResolvedValue(Buffer.from('%PDF-1.7'));
+      repo.create.mockRejectedValueOnce(new AppError(409, 'CONFLICT', 'Registro duplicado.'));
+
+      const res = await request(app).post(complete()).set(auth).send({ fileName: 'aula.pdf' });
+
+      expect(res.status).toBe(409);
+      expect(sourceStorage.removeQuietly).not.toHaveBeenCalled();
+      expect(queue.enqueue).not.toHaveBeenCalled();
+    });
+
+    it('rejects an invalid source id', async () => {
+      const res = await request(app).post(complete('abc')).set(auth).send({ fileName: 'a.pdf' });
+      expect(res.status).toBe(400);
     });
   });
 

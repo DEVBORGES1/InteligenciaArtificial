@@ -20,3 +20,24 @@ export const renameSourceSchema = z.strictObject({
     .min(1, 'Informe um título.')
     .max(300, 'O título deve ter no máximo 300 caracteres.'),
 });
+
+const fileNameSchema = z
+  .string({ error: 'Informe o nome do arquivo.' })
+  .trim()
+  .min(1, 'Informe o nome do arquivo.')
+  .max(255, 'O nome do arquivo é longo demais.');
+
+export const createUploadSchema = z.strictObject({
+  fileName: fileNameSchema,
+  size: z
+    .number({ error: 'Informe o tamanho do arquivo.' })
+    .int()
+    .positive('O arquivo está vazio.'),
+});
+
+export const completeUploadSchema = z.strictObject({ fileName: fileNameSchema });
+
+export const uploadParamsSchema = z.object({
+  id: z.uuid('Identificador de caderno inválido.'),
+  sourceId: z.uuid('Identificador de fonte inválido.'),
+});

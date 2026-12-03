@@ -3,7 +3,13 @@ import type { DbClient } from '../../config/supabase.js';
 import { notebooksRepository } from '../../repositories/notebooks.repository.js';
 import { sourcesRepository, type SourceDto } from '../../repositories/sources.repository.js';
 import { AppError } from '../../utils/app-error.js';
-import { detectFileType } from '../../utils/file-type.js';
+import { env } from '../../config/env.js';
+import {
+  detectFileType,
+  extensionKind,
+  fileTooLarge,
+  type DetectedFile,
+} from '../../utils/file-type.js';
 import { assertPublicHttpUrl } from '../../utils/url-guard.js';
 import { processingQueue } from './processing-queue.js';
 import { sourceStorage, sourceStoragePath } from './storage.js';
@@ -46,6 +52,28 @@ function enqueue(ctx: SourceContext, sourceId: string) {
 const touchNotebook = (db: DbClient, notebookId: string) =>
   notebooksRepository.update(db, notebookId, {});
 
+/** Saves a stored file as a source, touches the notebook and queues processing. */
+async function registerFile(
+  ctx: SourceContext,
+  notebookId: string,
+  file: { id: string; fileName: string; detected: DetectedFile; storagePath: string; size: number },
+): Promise<SourceDto> {
+  const source = await sourcesRepository.create(ctx.db, {
+    id: file.id,
+    user_id: ctx.userId,
+    notebook_id: notebookId,
+    title: file.fileName.trim().slice(0, 300) || `Arquivo .${file.detected.extension}`,
+    type: file.detected.kind,
+    storage_path: file.storagePath,
+    original_url: null,
+    mime_type: file.detected.mime,
+    size_bytes: file.size,
+  });
+  await touchNotebook(ctx.db, notebookId);
+  enqueue(ctx, source.id);
+  return source;
+}
+
 export const sourcesService = {
   async list(ctx: SourceContext, notebookId: string): Promise<SourceDto[]> {
     await requireNotebook(ctx.db, notebookId);
@@ -71,27 +99,71 @@ export const sourcesService = {
     const storagePath = sourceStoragePath(ctx.userId, notebookId, id, detected.extension);
     await sourceStorage.upload(ctx.db, storagePath, file.buffer, detected.mime);
 
-    let source: SourceDto;
     try {
-      source = await sourcesRepository.create(ctx.db, {
+      return await registerFile(ctx, notebookId, {
         id,
-        user_id: ctx.userId,
-        notebook_id: notebookId,
-        title: file.originalname.trim().slice(0, 300) || `Arquivo .${detected.extension}`,
-        type: detected.kind,
-        storage_path: storagePath,
-        original_url: null,
-        mime_type: detected.mime,
-        size_bytes: file.size,
+        fileName: file.originalname,
+        detected,
+        storagePath,
+        size: file.size,
       });
     } catch (error) {
       await sourceStorage.removeQuietly(ctx.db, [storagePath]);
       throw error;
     }
+  },
 
-    await touchNotebook(ctx.db, notebookId);
-    enqueue(ctx, source.id);
-    return source;
+  /**
+   * Direct upload, step 1: validates name and size and reserves the storage path
+   * the browser uploads to (functions cannot receive large request bodies).
+   */
+  async createUpload(
+    ctx: SourceContext,
+    notebookId: string,
+    input: { fileName: string; size: number },
+  ): Promise<{ sourceId: string; path: string }> {
+    await requireNotebook(ctx.db, notebookId);
+    const { extension } = extensionKind(input.fileName);
+    if (input.size > env.MAX_UPLOAD_SIZE_MB * 1024 * 1024) throw fileTooLarge();
+    const sourceId = randomUUID();
+    return { sourceId, path: sourceStoragePath(ctx.userId, notebookId, sourceId, extension) };
+  },
+
+  /**
+   * Direct upload, step 2: checks the uploaded object (the path is always
+   * recomputed here, never taken from the client) and registers the source.
+   */
+  async completeUpload(
+    ctx: SourceContext,
+    notebookId: string,
+    sourceId: string,
+    input: { fileName: string },
+  ): Promise<SourceDto> {
+    await requireNotebook(ctx.db, notebookId);
+    const { extension } = extensionKind(input.fileName);
+    const storagePath = sourceStoragePath(ctx.userId, notebookId, sourceId, extension);
+
+    const buffer = await sourceStorage.downloadIfExists(ctx.db, storagePath);
+    if (!buffer) throw AppError.badRequest('O arquivo não foi enviado. Tente novamente.');
+
+    let detected: DetectedFile;
+    try {
+      // The declared type is unknown here: the content signature decides.
+      detected = detectFileType(input.fileName, '', buffer);
+    } catch (error) {
+      await sourceStorage.removeQuietly(ctx.db, [storagePath]);
+      throw error;
+    }
+
+    // On failure (e.g. 409, already registered) the file stays: it may belong
+    // to the source created by the first call.
+    return registerFile(ctx, notebookId, {
+      id: sourceId,
+      fileName: input.fileName,
+      detected,
+      storagePath,
+      size: buffer.length,
+    });
   },
 
   async addUrl(

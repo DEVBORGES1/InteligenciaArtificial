@@ -3,6 +3,7 @@ import { rateLimit } from 'express-rate-limit';
 import multer from 'multer';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/app-error.js';
+import { fileTooLarge } from '../utils/file-type.js';
 
 const maxBytes = env.MAX_UPLOAD_SIZE_MB * 1024 * 1024;
 
@@ -21,15 +22,7 @@ export const singleFileUpload: RequestHandler = (req, res, next) => {
       return next();
     }
     if (error instanceof multer.MulterError) {
-      if (error.code === 'LIMIT_FILE_SIZE') {
-        return next(
-          new AppError(
-            413,
-            'PAYLOAD_TOO_LARGE',
-            `O arquivo excede o limite de ${env.MAX_UPLOAD_SIZE_MB} MB.`,
-          ),
-        );
-      }
+      if (error.code === 'LIMIT_FILE_SIZE') return next(fileTooLarge());
       return next(AppError.badRequest('Envio inválido. Envie um arquivo no campo "file".'));
     }
     next(error);

@@ -8,6 +8,8 @@ import {
 } from '../controllers/notebooks.controller.js';
 import {
   addUrlSource,
+  completeUpload,
+  createUpload,
   listNotebookSources,
   uploadSource,
 } from '../controllers/sources.controller.js';
@@ -38,6 +40,13 @@ notebooksRoutes.delete('/:id', deleteNotebook);
 notebooksRoutes.get('/:id/sources', listNotebookSources);
 notebooksRoutes.post('/:id/sources', sourceCreationLimiter, singleFileUpload, uploadSource);
 notebooksRoutes.post('/:id/sources/url', sourceCreationLimiter, addUrlSource);
+// Direct upload to Storage (bodies above ~4.5 MB never reach a Vercel Function).
+notebooksRoutes.post('/:id/sources/uploads', sourceCreationLimiter, createUpload);
+notebooksRoutes.post(
+  '/:id/sources/uploads/:sourceId/complete',
+  sourceCreationLimiter,
+  completeUpload,
+);
 notebooksRoutes.post('/:id/search', searchLimiter, searchNotebook);
 notebooksRoutes.get('/:id/conversations', listConversations);
 notebooksRoutes.post('/:id/conversations', createConversation);
