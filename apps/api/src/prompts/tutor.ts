@@ -45,9 +45,9 @@ export const chunkLabel = (index: number) => `T${index + 1}`;
 const sanitize = (text: string) => text.replace(/<\/?\s*trecho[^>]*>/gi, ' ');
 const attr = (text: string) => text.replace(/["<>]/g, '').slice(0, 200);
 
-/** The retrieved passages, labelled T1..Tn, followed by the question. */
-export function tutorUserTurn(question: string, chunks: RetrievedChunk[]): string {
-  const passages = chunks
+/** The passages as <trecho> data blocks, labelled T1..Tn. */
+export function passagesBlock(chunks: RetrievedChunk[]): string {
+  return chunks
     .map((chunk, index) => {
       const where =
         chunk.pageNumber !== null
@@ -58,7 +58,11 @@ export function tutorUserTurn(question: string, chunks: RetrievedChunk[]): strin
       return `<trecho id="${chunkLabel(index)}" fonte="${attr(chunk.sourceTitle)}"${where}>\n${sanitize(chunk.content)}\n</trecho>`;
     })
     .join('\n\n');
-  return `Trechos dos materiais do estudante:\n\n${passages}\n\nPergunta do estudante:\n${question}`;
+}
+
+/** The retrieved passages, labelled T1..Tn, followed by the question. */
+export function tutorUserTurn(question: string, chunks: RetrievedChunk[]): string {
+  return `Trechos dos materiais do estudante:\n\n${passagesBlock(chunks)}\n\nPergunta do estudante:\n${question}`;
 }
 
 export const NOT_FOUND_ANSWER =

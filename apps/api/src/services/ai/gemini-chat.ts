@@ -16,6 +16,8 @@ export interface GenerateJsonRequest {
   turns: ChatTurn[];
   /** JSON Schema of the expected answer (sent as responseJsonSchema). */
   schema: Record<string, unknown>;
+  /** Output limit; defaults to 4096 (enough for a chat answer). */
+  maxOutputTokens?: number;
 }
 
 export interface GenerateJsonResult {
@@ -77,7 +79,7 @@ export async function generateJson(
       responseJsonSchema: request.schema,
       // LOW is accepted by the 3.x flash models (MINIMAL is not by every one).
       thinkingConfig: { thinkingLevel: 'LOW' },
-      maxOutputTokens: 4096,
+      maxOutputTokens: request.maxOutputTokens ?? 4096,
     },
   });
 
