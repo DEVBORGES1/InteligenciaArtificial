@@ -27,12 +27,17 @@ export async function getAccessToken(): Promise<string | null> {
 
 /**
  * Envia um arquivo de fonte direto ao bucket privado (as políticas do Storage
- * só permitem a pasta do próprio usuário). O caminho vem da API.
+ * só permitem a pasta do próprio usuário). Caminho e tipo vêm da API.
  */
-export async function uploadSourceFile(path: string, file: File): Promise<void> {
+export async function uploadSourceFile(
+  path: string,
+  file: File,
+  contentType: string,
+): Promise<void> {
   if (!supabase) throw new Error('Supabase não configurado.');
-  const { error } = await supabase.storage
-    .from('sources')
-    .upload(path, file, { contentType: file.type || undefined, upsert: false });
+  // The Storage server reads the type from the Blob, not from options: the
+  // bucket accepts only canonical types and browsers may send none.
+  const body = new Blob([file], { type: contentType });
+  const { error } = await supabase.storage.from('sources').upload(path, body, { upsert: false });
   if (error) throw error;
 }

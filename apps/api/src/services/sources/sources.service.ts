@@ -121,12 +121,17 @@ export const sourcesService = {
     ctx: SourceContext,
     notebookId: string,
     input: { fileName: string; size: number },
-  ): Promise<{ sourceId: string; path: string }> {
+  ): Promise<{ sourceId: string; path: string; contentType: string }> {
     await requireNotebook(ctx.db, notebookId);
-    const { extension } = extensionKind(input.fileName);
+    const { extension, mime } = extensionKind(input.fileName);
     if (input.size > env.MAX_UPLOAD_SIZE_MB * 1024 * 1024) throw fileTooLarge();
     const sourceId = randomUUID();
-    return { sourceId, path: sourceStoragePath(ctx.userId, notebookId, sourceId, extension) };
+    return {
+      sourceId,
+      path: sourceStoragePath(ctx.userId, notebookId, sourceId, extension),
+      // The bucket only accepts these types; browsers may send none (e.g. .md on Windows).
+      contentType: mime,
+    };
   },
 
   /**

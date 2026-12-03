@@ -215,6 +215,18 @@ describe('sources API', () => {
       expect(res.status).toBe(201);
       expect(res.body.data.sourceId).toMatch(/^[0-9a-f-]{36}$/);
       expect(res.body.data.path).toBe(`user-1/${NB}/${res.body.data.sourceId}/file.pdf`);
+      expect(res.body.data.contentType).toBe('application/pdf');
+    });
+
+    it('tells the browser the stored type, whatever type the browser knows', async () => {
+      const res = await request(app)
+        .post(uploads)
+        .set(auth)
+        .send({ fileName: 'resumo.markdown', size: 10 });
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.path).toMatch(/\/file\.md$/);
+      expect(res.body.data.contentType).toBe('text/markdown');
     });
 
     it('ignores folders in the file name when building the path', async () => {

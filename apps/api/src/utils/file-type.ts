@@ -61,12 +61,16 @@ export interface DetectedFile {
   extension: string;
 }
 
-/** Kind and stored extension from the file name alone (415 when unsupported). */
-export function extensionKind(filename: string): { kind: SourceKind; extension: string } {
+/** Kind, stored extension and canonical MIME from the file name alone (415 when unsupported). */
+export function extensionKind(filename: string): {
+  kind: SourceKind;
+  extension: string;
+  mime: string;
+} {
   const extension = filename.split('.').pop()?.toLowerCase() ?? '';
   const kind = filename.includes('.') ? EXTENSIONS[extension] : undefined;
   if (!kind) throw unsupported();
-  return { kind, extension: kind === 'md' ? 'md' : extension };
+  return { kind, extension: kind === 'md' ? 'md' : extension, mime: KINDS[kind].mime };
 }
 
 /**

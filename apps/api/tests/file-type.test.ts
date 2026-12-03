@@ -56,8 +56,12 @@ describe('detectFileType', () => {
 
 describe('extensionKind', () => {
   it('maps a file name to its kind and stored extension', () => {
-    expect(extensionKind('Resumo.MARKDOWN')).toEqual({ kind: 'md', extension: 'md' });
-    expect(extensionKind('slides.pptx')).toEqual({ kind: 'pptx', extension: 'pptx' });
+    expect(extensionKind('Resumo.MARKDOWN')).toEqual({
+      kind: 'md',
+      extension: 'md',
+      mime: 'text/markdown',
+    });
+    expect(extensionKind('slides.pptx')).toMatchObject({ kind: 'pptx', extension: 'pptx' });
   });
 
   it('rejects unsupported or missing extensions with 415', () => {

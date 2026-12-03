@@ -14,6 +14,7 @@ export class ProcessingQueue {
   private readonly waiting: ProcessingJob[] = [];
   private readonly waitingIds = new Set<string>();
   private readonly running = new Set<string>();
+  private readonly finished = new Map<string, () => void>();
   private idleResolvers: (() => void)[] = [];
 
   constructor(
@@ -23,6 +24,9 @@ export class ProcessingQueue {
 
   enqueue(job: ProcessingJob): void {
     if (this.isTracked(job.sourceId)) return;
+    // Kept alive from the request that queued it (its own function budget),
+    // not from whichever earlier job happens to start it in `drain`.
+    keepAlive(new Promise<void>((resolve) => this.finished.set(job.sourceId, resolve)));
     this.waiting.push(job);
     this.waitingIds.add(job.sourceId);
     this.drain();
@@ -43,17 +47,18 @@ export class ProcessingQueue {
       const job = this.waiting.shift()!;
       this.waitingIds.delete(job.sourceId);
       this.running.add(job.sourceId);
-      const work = this.worker(job)
+      this.worker(job)
         .catch((error: unknown) => logger.error({ err: error }, 'Processing job crashed'))
         .finally(() => {
           this.running.delete(job.sourceId);
+          this.finished.get(job.sourceId)?.();
+          this.finished.delete(job.sourceId);
           this.drain();
           if (this.waiting.length === 0 && this.running.size === 0) {
             this.idleResolvers.forEach((resolve) => resolve());
             this.idleResolvers = [];
           }
         });
-      keepAlive(work);
     }
   }
 }

@@ -31,12 +31,16 @@ export const sourcesApi = {
    */
   upload: async (notebookId: string, file: File) => {
     const base = `/notebooks/${notebookId}/sources/uploads`;
-    const { sourceId, path } = await apiRequest<{ sourceId: string; path: string }>(base, {
+    const { sourceId, path, contentType } = await apiRequest<{
+      sourceId: string;
+      path: string;
+      contentType: string;
+    }>(base, {
       method: 'POST',
       body: JSON.stringify({ fileName: file.name, size: file.size }),
     });
     try {
-      await uploadSourceFile(path, file);
+      await uploadSourceFile(path, file, contentType);
     } catch {
       throw new ApiError(0, 'UPLOAD_FAILED', 'Não foi possível enviar o arquivo.');
     }

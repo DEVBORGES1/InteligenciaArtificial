@@ -93,7 +93,11 @@ describe('notebook page', () => {
 
     await screen.findByRole('listitem', { name: 'aula.pdf' });
     const id = api.sources[0]!.id;
-    expect(uploadSourceFile).toHaveBeenCalledWith(`user-1/nb-1/${id}/file.pdf`, pdf);
+    expect(uploadSourceFile).toHaveBeenCalledWith(
+      `user-1/nb-1/${id}/file.pdf`,
+      pdf,
+      'application/pdf',
+    );
   });
 
   it('shows an error when the storage upload fails', async () => {

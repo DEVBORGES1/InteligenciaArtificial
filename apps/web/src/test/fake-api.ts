@@ -406,7 +406,11 @@ export function createFakeNotebooksApi(
         const extension = (body.fileName as string).split('.').pop()!.toLowerCase();
         pendingUploads.set(id, { size: body.size });
         return json(201, {
-          data: { sourceId: id, path: `user-1/${notebookId}/${id}/file.${extension}` },
+          data: {
+            sourceId: id,
+            path: `user-1/${notebookId}/${id}/file.${extension}`,
+            contentType: extension === 'pdf' ? 'application/pdf' : 'text/plain',
+          },
         });
       }
       const extension = (body.fileName as string).split('.').pop()!.toLowerCase();

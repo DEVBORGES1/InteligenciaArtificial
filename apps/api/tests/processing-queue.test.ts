@@ -18,6 +18,29 @@ describe('ProcessingQueue', () => {
     expect(vi.mocked(keepAlive).mock.calls[0]![0]).toBeInstanceOf(Promise);
   });
 
+  it('keeps each queued job alive from the request that queued it', async () => {
+    vi.mocked(keepAlive).mockClear();
+    let release!: () => void;
+    const worker = vi.fn(() => new Promise<void>((resolve) => (release = resolve)));
+    const queue = new ProcessingQueue(worker, 1);
+
+    ['a', 'b', 'c'].forEach((id) => queue.enqueue(job(id)));
+
+    // Registered at enqueue time, while 'b' and 'c' still wait for 'a'.
+    expect(keepAlive).toHaveBeenCalledTimes(3);
+    const [, , waitingForC] = vi.mocked(keepAlive).mock.calls.map(([promise]) => promise);
+    let settled = false;
+    void waitingForC!.then(() => (settled = true));
+
+    for (let i = 0; i < 3; i++) {
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    await queue.onIdle();
+    await Promise.resolve();
+    expect(settled).toBe(true);
+  });
+
   it('runs jobs with limited concurrency', async () => {
     let running = 0;
     let peak = 0;
