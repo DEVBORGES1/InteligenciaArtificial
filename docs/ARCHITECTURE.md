@@ -38,8 +38,9 @@ O navegador **nunca** fala com o Gemini nem usa a chave `service_role`. Toda ope
 
 ```
 src/
-  server.ts        bootstrap HTTP + shutdown gracioso
-  app.ts           createApp(): middlewares, rotas, handlers de erro (testável sem porta)
+  index.ts         entrypoint da Vercel: export default createApp() (sem listen)
+  dev-server.ts    bootstrap HTTP local (npm run dev/start) + shutdown gracioso
+  create-app.ts    createApp(): middlewares, rotas, handlers de erro (testável sem porta)
   config/          env (Zod), logger (Pino)
   routes/          roteadores Express por recurso, montados em /api/v1
   controllers/     recebem a requisição, validam entrada, chamam serviços, respondem

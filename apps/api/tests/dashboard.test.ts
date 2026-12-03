@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
-import { createApp } from '../src/app.js';
+import { createApp } from '../src/create-app.js';
 import { analyticsRepository } from '../src/repositories/analytics.repository.js';
 import { quizzesRepository } from '../src/repositories/quizzes.repository.js';
 import { buildDashboard, type Records } from '../src/services/analytics/dashboard.js';
