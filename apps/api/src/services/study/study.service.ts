@@ -10,10 +10,8 @@ import {
   materialUserTurn,
   type MaterialType,
 } from '../../prompts/study.js';
-import { chunkLabel } from '../../prompts/tutor.js';
 import {
   studyRepository,
-  type CardReference,
   type Difficulty,
   type FlashcardDto,
   type MaterialDto,
@@ -24,7 +22,7 @@ import { z } from 'zod';
 import { generateJson } from '../ai/gemini-chat.js';
 import { loadCoverage } from '../rag/coverage.service.js';
 import { retrieveChunks, type RetrievedChunk } from '../rag/retrieval.service.js';
-import { numberReferences } from './references.js';
+import { groundedLocations, numberReferences } from './references.js';
 
 export interface StudyContext {
   db: DbClient;
@@ -188,7 +186,6 @@ export const studyService = {
     });
     const parsed = parseModelJson(flashcardAnswerSchema, result.json);
 
-    const byLabel = new Map(chunks.map((chunk, index) => [chunkLabel(index), chunk]));
     const seen = new Set<string>();
     const rows = [];
     for (const raw of parsed.cards) {
@@ -197,26 +194,7 @@ export const studyService = {
       const card = checked.data;
       const key = card.front.toLowerCase();
       if (seen.has(key)) continue;
-      const references: CardReference[] = [];
-      for (const label of card.citations) {
-        const chunk = byLabel.get(label.replace(/[[\]\s]/g, ''));
-        if (
-          !chunk ||
-          references.some(
-            (r) =>
-              r.sourceId === chunk.sourceId &&
-              r.pageNumber === chunk.pageNumber &&
-              r.slideNumber === chunk.slideNumber,
-          )
-        )
-          continue;
-        references.push({
-          sourceId: chunk.sourceId,
-          sourceTitle: chunk.sourceTitle,
-          pageNumber: chunk.pageNumber,
-          slideNumber: chunk.slideNumber,
-        });
-      }
+      const references = groundedLocations(card.citations, chunks);
       if (references.length === 0) continue;
       seen.add(key);
       rows.push({
@@ -225,7 +203,7 @@ export const studyService = {
         front: card.front.slice(0, 2000),
         back: card.back.slice(0, 4000),
         difficulty: card.difficulty,
-        source_references: references.slice(0, 3),
+        source_references: references,
       });
       if (rows.length >= input.count) break;
     }

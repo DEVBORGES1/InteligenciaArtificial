@@ -6,7 +6,8 @@ import type { RetrievedChunk } from './retrieval.service.js';
 
 /** Characters of source text sent to the model for one generation (~12k tokens). */
 export const COVERAGE_CHAR_BUDGET = 36_000;
-const MAX_CHUNKS_READ = 1500;
+/** Chunks read per source: every source is represented, however large the others are. */
+const MAX_CHUNKS_PER_SOURCE = 400;
 
 interface ChunkRow {
   id: string;
@@ -62,17 +63,20 @@ export async function loadCoverage(
     throw AppError.badRequest('Adicione e processe ao menos um material neste caderno.');
   }
 
-  const { data, error } = await db
-    .from('document_chunks')
-    .select('id, source_id, chunk_index, content, page_number, slide_number')
-    .eq('notebook_id', notebookId)
-    .in('source_id', wanted)
-    .order('source_id', { ascending: true })
-    .order('chunk_index', { ascending: true })
-    .limit(MAX_CHUNKS_READ);
-  if (error) throw toDbAppError(error);
-
-  const rows = data as ChunkRow[];
+  const perSource = await Promise.all(
+    wanted.map(async (id) => {
+      const { data, error } = await db
+        .from('document_chunks')
+        .select('id, source_id, chunk_index, content, page_number, slide_number')
+        .eq('notebook_id', notebookId)
+        .eq('source_id', id)
+        .order('chunk_index', { ascending: true })
+        .limit(MAX_CHUNKS_PER_SOURCE);
+      if (error) throw toDbAppError(error);
+      return data as ChunkRow[];
+    }),
+  );
+  const rows = perSource.flat();
   if (rows.length === 0) {
     throw AppError.badRequest('Os materiais selecionados ainda não têm conteúdo processado.');
   }

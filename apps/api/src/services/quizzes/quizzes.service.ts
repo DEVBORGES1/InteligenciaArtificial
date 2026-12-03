@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { logger } from '../../config/logger.js';
 import type { DbClient } from '../../config/supabase.js';
 import { QUIZ_SCHEMA, QUIZ_SYSTEM, quizUserTurn, type QuizDifficulty } from '../../prompts/quiz.js';
-import { chunkLabel } from '../../prompts/tutor.js';
 import { notebooksRepository } from '../../repositories/notebooks.repository.js';
 import {
   quizzesRepository,
@@ -17,6 +16,7 @@ import { AppError } from '../../utils/app-error.js';
 import { generateJson } from '../ai/gemini-chat.js';
 import { loadCoverage } from '../rag/coverage.service.js';
 import { retrieveChunks } from '../rag/retrieval.service.js';
+import { groundedLocations } from '../study/references.js';
 import { gradeAttempt } from './grading.js';
 
 export interface QuizContext {
@@ -137,7 +137,6 @@ export const quizzesService = {
       throw invalidAnswer();
     }
 
-    const byLabel = new Map(chunks.map((chunk, index) => [chunkLabel(index), chunk]));
     const seen = new Set<string>();
     const drafts: Omit<NewQuestion, 'user_id' | 'quiz_id' | 'position'>[] = [];
     for (const raw of parsed.questions) {
@@ -148,24 +147,7 @@ export const quizzesService = {
       const distinct = new Set(question.options.map((option) => option.toLowerCase()));
       if (seen.has(key) || distinct.size !== 4) continue;
 
-      const references: QuizReference[] = [];
-      for (const label of question.citations) {
-        const chunk = byLabel.get(label.replace(/[[\]\s]/g, ''));
-        if (!chunk) continue;
-        const duplicate = references.some(
-          (ref) =>
-            ref.sourceId === chunk.sourceId &&
-            ref.pageNumber === chunk.pageNumber &&
-            ref.slideNumber === chunk.slideNumber,
-        );
-        if (duplicate) continue;
-        references.push({
-          sourceId: chunk.sourceId,
-          sourceTitle: chunk.sourceTitle,
-          pageNumber: chunk.pageNumber,
-          slideNumber: chunk.slideNumber,
-        });
-      }
+      const references = groundedLocations(question.citations, chunks);
       if (references.length === 0) continue;
 
       const correctText = question.options[question.correctOption]!;
@@ -178,7 +160,7 @@ export const quizzesService = {
         explanation: question.explanation ?? null,
         topic: question.topic ?? null,
         difficulty: question.difficulty,
-        source_references: references.slice(0, 3),
+        source_references: references,
       });
       if (drafts.length >= input.count) break;
     }

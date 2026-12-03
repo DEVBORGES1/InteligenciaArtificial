@@ -1,4 +1,5 @@
 import { ArrowLeft, Check, X } from 'lucide-react';
+import { errorMessage } from '@/lib/errors';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ROUTES } from '@/components/layout/nav-items';
@@ -8,7 +9,7 @@ import { Card, SectionCard } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { FormError } from '@/components/ui/text-field';
-import { formatRelativeTime, plural } from '@/lib/format';
+import { formatRelativeTime, plural, formatLocation } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { ApiError } from '@/services/api';
 import {
@@ -22,16 +23,6 @@ import {
 import { NotFoundPage } from './not-found-page';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
-const errorText = (error: unknown, fallback: string) =>
-  error instanceof ApiError ? error.message : fallback;
-
-const where = (ref: { pageNumber: number | null; slideNumber: number | null }) =>
-  ref.pageNumber !== null
-    ? `pág. ${ref.pageNumber}`
-    : ref.slideNumber !== null
-      ? `slide ${ref.slideNumber}`
-      : null;
-
 export function QuizPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -52,7 +43,7 @@ export function QuizPage() {
       .catch((err: unknown) => {
         if (!active) return;
         if (err instanceof ApiError && (err.status === 404 || err.status === 400)) setMissing(true);
-        else setError(errorText(err, 'Não foi possível carregar o simulado.'));
+        else setError(errorMessage(err, 'Não foi possível carregar o simulado.'));
       });
     return () => {
       active = false;
@@ -67,7 +58,7 @@ export function QuizPage() {
       setResult(await quizzesApi.attempt(attemptId));
       setError(null);
     } catch (err) {
-      setError(errorText(err, 'Não foi possível abrir a tentativa.'));
+      setError(errorMessage(err, 'Não foi possível abrir a tentativa.'));
     }
   }
 
@@ -76,7 +67,7 @@ export function QuizPage() {
       await quizzesApi.remove(id);
       void navigate(ROUTES.quizzes);
     } catch (err) {
-      setError(errorText(err, 'Não foi possível excluir.'));
+      setError(errorMessage(err, 'Não foi possível excluir.'));
     }
   }
 
@@ -166,7 +157,7 @@ function Taker({
       );
       setChosen({});
     } catch (err) {
-      setError(errorText(err, 'Não foi possível enviar as respostas.'));
+      setError(errorMessage(err, 'Não foi possível enviar as respostas.'));
     } finally {
       setBusy(false);
     }
@@ -283,7 +274,10 @@ function AnswerCard({ answer }: { answer: AnswerDetail }) {
           <p className="text-xs text-subtle">
             Fonte:{' '}
             {answer.references
-              .map((ref) => `${ref.sourceTitle}${where(ref) ? ` (${where(ref)})` : ''}`)
+              .map(
+                (ref) =>
+                  `${ref.sourceTitle}${formatLocation(ref) ? ` (${formatLocation(ref)})` : ''}`,
+              )
               .join('; ')}
           </p>
         )}

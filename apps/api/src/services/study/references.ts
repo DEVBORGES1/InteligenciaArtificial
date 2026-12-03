@@ -73,3 +73,43 @@ export function numberReferences(
     perText,
   };
 }
+
+export interface SourceLocation {
+  sourceId: string;
+  sourceTitle: string;
+  pageNumber: number | null;
+  slideNumber: number | null;
+}
+
+/**
+ * Locations (source + page/slide) of the passages a model item cites. Labels
+ * that do not match a provided passage are ignored; repeated locations count once.
+ * An empty result means the item is not grounded in the materials.
+ */
+export function groundedLocations(
+  labels: string[],
+  chunks: RetrievedChunk[],
+  limit = 3,
+): SourceLocation[] {
+  const byLabel = new Map(chunks.map((chunk, index) => [chunkLabel(index), chunk]));
+  const found: SourceLocation[] = [];
+  for (const label of labels) {
+    const chunk = byLabel.get(label.replace(/[[\]\s]/g, ''));
+    if (!chunk) continue;
+    const repeated = found.some(
+      (item) =>
+        item.sourceId === chunk.sourceId &&
+        item.pageNumber === chunk.pageNumber &&
+        item.slideNumber === chunk.slideNumber,
+    );
+    if (repeated) continue;
+    found.push({
+      sourceId: chunk.sourceId,
+      sourceTitle: chunk.sourceTitle,
+      pageNumber: chunk.pageNumber,
+      slideNumber: chunk.slideNumber,
+    });
+    if (found.length >= limit) break;
+  }
+  return found;
+}

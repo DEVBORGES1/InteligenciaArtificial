@@ -102,7 +102,7 @@ describe('generateJson', () => {
     const fetchImpl = vi.fn(async () => ok('{"answer":"incompl', 'MAX_TOKENS'));
 
     await expect(generateJson(request, { fetchImpl, sleep, models: ['a'] })).rejects.toThrow(
-      'O tutor não conseguiu formular uma resposta. Reformule a pergunta.',
+      'A IA não conseguiu formular uma resposta. Reformule o pedido.',
     );
   });
 

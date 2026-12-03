@@ -11,7 +11,7 @@ import {
 import { generateJson } from '../src/services/ai/gemini-chat.js';
 import { loadCoverage } from '../src/services/rag/coverage.service.js';
 import { retrieveChunks, type RetrievedChunk } from '../src/services/rag/retrieval.service.js';
-import { numberReferences } from '../src/services/study/references.js';
+import { groundedLocations, numberReferences } from '../src/services/study/references.js';
 import { sampleEvenly } from '../src/services/rag/coverage.service.js';
 
 vi.mock('../src/services/auth.service.js', () => ({
@@ -113,6 +113,14 @@ describe('numberReferences / sampleEvenly', () => {
   it('spreads a sample across the whole list', () => {
     expect(sampleEvenly([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 4)).toEqual([1, 3, 6, 8]);
     expect(sampleEvenly([1, 2], 5)).toEqual([1, 2]);
+  });
+});
+
+describe('groundedLocations', () => {
+  it('keeps only real, distinct locations up to the limit', () => {
+    const result = groundedLocations(['T1', '[T1]', 'T9', ' T2 ', 'T3'], CHUNKS, 2);
+    expect(result.map((r) => r.pageNumber)).toEqual([1, 2]);
+    expect(groundedLocations(['T9'], CHUNKS)).toEqual([]);
   });
 });
 

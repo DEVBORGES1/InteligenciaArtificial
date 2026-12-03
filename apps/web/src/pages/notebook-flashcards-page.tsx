@@ -1,4 +1,5 @@
 import { ArrowLeft, Layers, Pencil, Sparkles, Trash2 } from 'lucide-react';
+import { errorMessage } from '@/lib/errors';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { notebookPath, ROUTES } from '@/components/layout/nav-items';
@@ -12,13 +13,9 @@ import { PageSkeleton } from '@/components/ui/skeleton';
 import { FormError } from '@/components/ui/text-field';
 import { useNotebooks } from '@/hooks/use-notebooks';
 import { useToast } from '@/hooks/use-toast';
-import { plural } from '@/lib/format';
-import { ApiError } from '@/services/api';
+import { formatLocation, plural } from '@/lib/format';
 import { DIFFICULTY_LABEL, studyApi, type Difficulty, type FlashcardDto } from '@/services/study';
 import { NotFoundPage } from './not-found-page';
-
-const errorText = (error: unknown, fallback: string) =>
-  error instanceof ApiError ? error.message : fallback;
 
 export function NotebookFlashcardsPage() {
   const { id = '' } = useParams();
@@ -55,7 +52,7 @@ function Deck({ notebookId, title }: { notebookId: string; title: string }) {
       .catch((err: unknown) => {
         if (!active) return;
         setCards([]);
-        setError(errorText(err, 'Não foi possível carregar os flashcards.'));
+        setError(errorMessage(err, 'Não foi possível carregar os flashcards.'));
       });
     return () => {
       active = false;
@@ -73,7 +70,7 @@ function Deck({ notebookId, title }: { notebookId: string; title: string }) {
       setCards((current) => [...(current ?? []), ...created]);
       showToast({ title: `${plural(created.length, 'flashcard criado', 'flashcards criados')}` });
     } catch (err) {
-      setError(errorText(err, 'Não foi possível gerar agora.'));
+      setError(errorMessage(err, 'Não foi possível gerar agora.'));
     } finally {
       setGenerating(false);
     }
@@ -92,7 +89,7 @@ function Deck({ notebookId, title }: { notebookId: string; title: string }) {
       await studyApi.removeFlashcard(card.id);
       setCards((current) => (current ?? []).filter((item) => item.id !== card.id));
     } catch (err) {
-      setError(errorText(err, 'Não foi possível excluir.'));
+      setError(errorMessage(err, 'Não foi possível excluir.'));
     }
   }
 
@@ -192,16 +189,10 @@ function Deck({ notebookId, title }: { notebookId: string; title: string }) {
 
 function origin(card: FlashcardDto) {
   return card.references
-    .map(
-      (ref) =>
-        `${ref.sourceTitle}${
-          ref.pageNumber !== null
-            ? ` (pág. ${ref.pageNumber})`
-            : ref.slideNumber !== null
-              ? ` (slide ${ref.slideNumber})`
-              : ''
-        }`,
-    )
+    .map((ref) => {
+      const location = formatLocation(ref);
+      return location ? `${ref.sourceTitle} (${location})` : ref.sourceTitle;
+    })
     .join('; ');
 }
 
@@ -229,7 +220,7 @@ function CardItem({
       setEditing(false);
       setError(null);
     } catch (err) {
-      setError(errorText(err, 'Não foi possível salvar.'));
+      setError(errorMessage(err, 'Não foi possível salvar.'));
     }
   }
 
@@ -334,7 +325,7 @@ function StudyMode({
       setError(null);
       setIndex((value) => value + 1);
     } catch (err) {
-      setError(errorText(err, 'Não foi possível registrar a revisão.'));
+      setError(errorMessage(err, 'Não foi possível registrar a revisão.'));
     }
   }
 

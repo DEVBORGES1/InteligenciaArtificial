@@ -46,7 +46,7 @@ interface GenerateResponse {
 }
 
 const unavailable = (
-  message = 'O tutor está indisponível no momento. Tente novamente em instantes.',
+  message = 'A IA está indisponível no momento. Tente novamente em instantes.',
 ) => new AppError(503, 'SERVICE_UNAVAILABLE', message);
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -134,7 +134,7 @@ export async function generateJson(
           },
           'Gemini chat returned no usable answer',
         );
-        throw unavailable('O tutor não conseguiu formular uma resposta. Reformule a pergunta.');
+        throw unavailable('A IA não conseguiu formular uma resposta. Reformule o pedido.');
       }
 
       return {

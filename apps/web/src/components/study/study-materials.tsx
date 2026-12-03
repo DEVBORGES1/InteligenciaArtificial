@@ -1,7 +1,7 @@
 import { BookOpenText, Sparkles, Trash2 } from 'lucide-react';
+import { errorMessage } from '@/lib/errors';
 import { useEffect, useState } from 'react';
-import { formatRelativeTime } from '@/lib/format';
-import { ApiError } from '@/services/api';
+import { formatRelativeTime, formatLocation } from '@/lib/format';
 import { MATERIAL_LABEL, studyApi, type MaterialDto, type MaterialType } from '@/services/study';
 import { AnswerText } from '../tutor/answer-text';
 import { Button } from '../ui/button';
@@ -9,13 +9,6 @@ import { EmptyState } from '../ui/empty-state';
 import { FormError } from '../ui/text-field';
 
 const TYPES = Object.keys(MATERIAL_LABEL) as MaterialType[];
-
-const where = (ref: { pageNumber: number | null; slideNumber: number | null }) =>
-  ref.pageNumber !== null
-    ? `pág. ${ref.pageNumber}`
-    : ref.slideNumber !== null
-      ? `slide ${ref.slideNumber}`
-      : null;
 
 /** Generates and shows summaries, guides, concepts, glossaries and reviews of a notebook. */
 export function StudyMaterials({
@@ -40,7 +33,7 @@ export function StudyMaterials({
       .catch((err: unknown) => {
         if (!active) return;
         setItems([]);
-        setError(err instanceof ApiError ? err.message : 'Não foi possível carregar os materiais.');
+        setError(errorMessage(err, 'Não foi possível carregar os materiais.'));
       });
     return () => {
       active = false;
@@ -62,7 +55,7 @@ export function StudyMaterials({
       setItems((current) => [created, ...(current ?? [])]);
       setOpenId(created.id);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Não foi possível gerar agora.');
+      setError(errorMessage(err, 'Não foi possível gerar agora.'));
     } finally {
       setGenerating(false);
     }
@@ -74,7 +67,7 @@ export function StudyMaterials({
       setItems((current) => (current ?? []).filter((item) => item.id !== id));
       setOpenId((current) => (current === id ? null : current));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Não foi possível excluir.');
+      setError(errorMessage(err, 'Não foi possível excluir.'));
     }
   }
 
@@ -191,7 +184,9 @@ function MaterialView({ material }: { material: MaterialDto }) {
         >
           <p className="font-medium">
             {reference.sourceTitle}
-            {where(reference) && <span className="text-muted"> · {where(reference)}</span>}
+            {formatLocation(reference) && (
+              <span className="text-muted"> · {formatLocation(reference)}</span>
+            )}
           </p>
           <p className="mt-1 text-muted">{reference.quote}</p>
         </aside>

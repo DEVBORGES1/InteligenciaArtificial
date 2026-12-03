@@ -1,7 +1,7 @@
 import { Sparkles } from 'lucide-react';
+import { errorMessage } from '@/lib/errors';
 import { useState } from 'react';
 import { useNotebooks } from '@/hooks/use-notebooks';
-import { ApiError } from '@/services/api';
 import {
   QUIZ_DIFFICULTY_LABEL,
   quizzesApi,
@@ -37,7 +37,7 @@ export function QuizGenerator({ onCreated }: { onCreated: (quiz: QuizSummaryDto)
         }),
       );
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Não foi possível gerar agora.');
+      setError(errorMessage(err, 'Não foi possível gerar agora.'));
     } finally {
       setBusy(false);
     }

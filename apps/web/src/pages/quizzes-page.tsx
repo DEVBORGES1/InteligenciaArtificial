@@ -1,4 +1,5 @@
 import { ClipboardCheck } from 'lucide-react';
+import { errorMessage } from '@/lib/errors';
 import { useCallback, useEffect, useState } from 'react';
 import { quizPath, ROUTES } from '@/components/layout/nav-items';
 import { QuizGenerator } from '@/components/quizzes/quiz-generator';
@@ -12,7 +13,6 @@ import { FormError } from '@/components/ui/text-field';
 import { useWorkspaceData } from '@/hooks/use-workspace-data';
 import { formatPercent, formatRelativeTime, plural } from '@/lib/format';
 import { DIFFICULTY_LABEL } from '@/lib/labels';
-import { ApiError } from '@/services/api';
 import { quizzesApi, type QuizSummaryDto } from '@/services/quizzes';
 import type { QuizSummary } from '@/types/domain';
 
@@ -97,7 +97,7 @@ function RealQuizzes() {
       })
       .catch((err: unknown) => {
         setQuizzes([]);
-        setError(err instanceof ApiError ? err.message : 'Não foi possível carregar os simulados.');
+        setError(errorMessage(err, 'Não foi possível carregar os simulados.'));
       });
   }, []);
 
