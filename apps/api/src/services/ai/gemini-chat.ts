@@ -5,6 +5,8 @@ import { AppError } from '../../utils/app-error.js';
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const TIMEOUT_MS = 90_000;
 const ATTEMPTS_PER_MODEL = 3;
+/** Total time budget for one call (all models and retries), so a request never hangs for minutes. */
+const DEADLINE_MS = 150_000;
 
 export interface ChatTurn {
   role: 'user' | 'model';
@@ -16,6 +18,8 @@ export interface GenerateJsonRequest {
   turns: ChatTurn[];
   /** JSON Schema of the expected answer (sent as responseJsonSchema). */
   schema: Record<string, unknown>;
+  /** Output limit; defaults to 4096 (enough for a chat answer). */
+  maxOutputTokens?: number;
 }
 
 export interface GenerateJsonResult {
@@ -42,7 +46,7 @@ interface GenerateResponse {
 }
 
 const unavailable = (
-  message = 'O tutor está indisponível no momento. Tente novamente em instantes.',
+  message = 'A IA está indisponível no momento. Tente novamente em instantes.',
 ) => new AppError(503, 'SERVICE_UNAVAILABLE', message);
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -77,20 +81,23 @@ export async function generateJson(
       responseJsonSchema: request.schema,
       // LOW is accepted by the 3.x flash models (MINIMAL is not by every one).
       thinkingConfig: { thinkingLevel: 'LOW' },
-      maxOutputTokens: 4096,
+      maxOutputTokens: request.maxOutputTokens ?? 4096,
     },
   });
 
   let lastStatus = 0;
+  const startedAt = Date.now();
+  const remaining = () => DEADLINE_MS - (Date.now() - startedAt);
   for (const model of [...new Set(models)]) {
     for (let attempt = 1; attempt <= ATTEMPTS_PER_MODEL; attempt++) {
+      if (remaining() <= 0) throw unavailable();
       let response: Response;
       try {
         response = await fetchImpl(`${API_BASE}/models/${model}:generateContent`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
           body,
-          signal: AbortSignal.timeout(TIMEOUT_MS),
+          signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, Math.max(remaining(), 1000))),
         });
       } catch (error) {
         logger.warn({ model, errorName: (error as Error).name }, 'Gemini chat request failed');
@@ -127,7 +134,7 @@ export async function generateJson(
           },
           'Gemini chat returned no usable answer',
         );
-        throw unavailable('O tutor não conseguiu formular uma resposta. Reformule a pergunta.');
+        throw unavailable('A IA não conseguiu formular uma resposta. Reformule o pedido.');
       }
 
       return {

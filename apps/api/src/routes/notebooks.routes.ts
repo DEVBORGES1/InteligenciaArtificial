@@ -12,9 +12,16 @@ import {
   uploadSource,
 } from '../controllers/sources.controller.js';
 import { requireAuth } from '../middlewares/require-auth.js';
-import { searchLimiter } from '../middlewares/ai-limits.js';
+import { generationLimiter, searchLimiter } from '../middlewares/ai-limits.js';
 import { singleFileUpload, sourceCreationLimiter } from '../middlewares/upload.js';
 import { searchNotebook } from '../controllers/search.controller.js';
+import {
+  generateFlashcards,
+  generateMaterial,
+  listFlashcards,
+  listMaterials,
+} from '../controllers/study.controller.js';
+import { generateQuiz } from '../controllers/quizzes.controller.js';
 import { createConversation, listConversations } from '../controllers/tutor.controller.js';
 
 /** Montado em /notebooks. Todas as rotas exigem usuário autenticado. */
@@ -34,3 +41,8 @@ notebooksRoutes.post('/:id/sources/url', sourceCreationLimiter, addUrlSource);
 notebooksRoutes.post('/:id/search', searchLimiter, searchNotebook);
 notebooksRoutes.get('/:id/conversations', listConversations);
 notebooksRoutes.post('/:id/conversations', createConversation);
+notebooksRoutes.get('/:id/materials', listMaterials);
+notebooksRoutes.post('/:id/materials', generationLimiter, generateMaterial);
+notebooksRoutes.get('/:id/flashcards', listFlashcards);
+notebooksRoutes.post('/:id/flashcards/generate', generationLimiter, generateFlashcards);
+notebooksRoutes.post('/:id/quizzes', generationLimiter, generateQuiz);

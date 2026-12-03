@@ -4,7 +4,7 @@
 
 Plataforma web de aprendizagem com IA. O estudante adiciona fontes (PDF, DOCX, PPTX, TXT, Markdown e URLs públicas) a um **caderno**, conversa com esses materiais por meio de um tutor com citações rastreáveis e gera resumos, guias de estudo, flashcards e simulados — com acompanhamento de desempenho calculado a partir de dados reais.
 
-> **Status:** Sprint 1 concluída — design system, dashboard e navegação entre todas as telas principais. Veja o andamento em [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+> **Status:** Sprints 0 a 9 implementadas e a Sprint 10 parcial (configuração de deploy). As Sprints 6 a 8 foram escritas e testadas com mocks e ainda não foram validadas de ponta a ponta com o Gemini real — veja [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) e [`docs/PROXIMOS-PASSOS.md`](docs/PROXIMOS-PASSOS.md).
 
 ## Stack
 

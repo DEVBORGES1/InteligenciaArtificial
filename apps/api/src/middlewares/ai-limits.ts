@@ -30,3 +30,20 @@ export const tutorLimiter = rateLimit({
     });
   },
 });
+
+/** Per-user limit on generations (summaries, flashcards, quizzes): each one is a large model call. */
+export const generationLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 15,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => req.auth?.user.id ?? 'anonymous',
+  handler: (_req, res) => {
+    res.status(429).json({
+      error: {
+        code: 'RATE_LIMITED',
+        message: 'Muitas gerações seguidas. Aguarde alguns minutos.',
+      },
+    });
+  },
+});

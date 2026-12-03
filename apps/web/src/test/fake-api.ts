@@ -1,6 +1,8 @@
 import { vi } from 'vitest';
 import type { NotebookDto } from '@/services/notebooks';
 import type { SourceDto } from '@/services/sources';
+import type { AttemptResult, QuestionDto, QuizSummaryDto } from '@/services/quizzes';
+import type { FlashcardDto, MaterialDto } from '@/services/study';
 import type { ConversationDto, MessageDto } from '@/services/tutor';
 
 const json = (status: number, body: unknown) =>
@@ -33,6 +35,10 @@ export function createFakeNotebooksApi(
   let sources = [...initialSources];
   let conversations: ConversationDto[] = [];
   let messages: (MessageDto & { conversationId: string })[] = [];
+  let materials: MaterialDto[] = [];
+  let flashcards: FlashcardDto[] = [];
+  let quizzes: QuizSummaryDto[] = [];
+  let attempts: AttemptResult[] = [];
   let sequence = 0;
   const now = () => new Date(Date.UTC(2026, 11, 2, 12, 0, ++sequence)).toISOString();
 
@@ -148,6 +154,218 @@ export function createFakeNotebooksApi(
       };
       conversations = conversations.map((c) => (c.id === conversationId ? updated : c));
       return json(201, { data: { conversation: updated, question, answer } });
+    }
+
+    const materialsList = /\/notebooks\/([^/]+)\/materials$/.exec(url.pathname);
+    if (materialsList) {
+      const notebookId = materialsList[1]!;
+      if (!notebooks.some((nb) => nb.id === notebookId)) return notFound('Caderno');
+      if (method === 'GET') {
+        return json(200, { data: materials.filter((m) => m.notebookId === notebookId) });
+      }
+      if (/falha/i.test(body.topic ?? '')) {
+        return json(503, {
+          error: { code: 'SERVICE_UNAVAILABLE', message: 'A IA não conseguiu gerar o material.' },
+        });
+      }
+      const created: MaterialDto = {
+        id: `mat-${++sequence}`,
+        notebookId,
+        type: body.type,
+        title: body.topic ? `Resumo: ${body.topic}` : 'Resumo da mitose',
+        content: {
+          sections: [{ heading: 'Fases', text: 'A mitose tem quatro fases [1].', references: [1] }],
+          references: [
+            {
+              index: 1,
+              sourceId: 'src-pdf',
+              sourceTitle: 'Mitose.pdf',
+              pageNumber: 2,
+              slideNumber: null,
+              quote: 'Prófase, metáfase, anáfase e telófase.',
+            },
+          ],
+        },
+        sourceIds: ['src-pdf'],
+        createdAt: now(),
+      };
+      materials = [created, ...materials];
+      return json(201, { data: created });
+    }
+
+    const materialItem = /\/materials\/([^/]+)$/.exec(url.pathname);
+    if (materialItem && method === 'DELETE') {
+      materials = materials.filter((m) => m.id !== materialItem[1]);
+      return json(204, null);
+    }
+
+    const flashcardsList = /\/notebooks\/([^/]+)\/flashcards(\/generate)?$/.exec(url.pathname);
+    if (flashcardsList) {
+      const [, notebookId, isGenerate] = flashcardsList;
+      if (!notebooks.some((nb) => nb.id === notebookId)) return notFound('Caderno');
+      if (!isGenerate) {
+        return json(200, { data: flashcards.filter((c) => c.notebookId === notebookId) });
+      }
+      const created = Array.from({ length: Math.min(body.count ?? 10, 2) }, (_, i) => ({
+        id: `card-${++sequence}`,
+        notebookId: notebookId!,
+        front: `Pergunta ${i + 1}?`,
+        back: `Resposta ${i + 1}`,
+        difficulty: 'medium' as const,
+        references: [
+          { sourceId: 'src-pdf', sourceTitle: 'Mitose.pdf', pageNumber: 2, slideNumber: null },
+        ],
+        reviewCount: 0,
+        lastReviewedAt: null,
+        createdAt: now(),
+      }));
+      flashcards = [...flashcards, ...created];
+      return json(201, { data: created });
+    }
+
+    const flashcardItem = /\/flashcards\/([^/]+)(\/review)?$/.exec(url.pathname);
+    if (flashcardItem) {
+      const [, cardId, isReview] = flashcardItem;
+      const card = flashcards.find((c) => c.id === cardId);
+      if (!card) return notFound('Flashcard');
+      if (method === 'DELETE') {
+        flashcards = flashcards.filter((c) => c.id !== cardId);
+        return json(204, null);
+      }
+      const updated: FlashcardDto = isReview
+        ? {
+            ...card,
+            reviewCount: card.reviewCount + 1,
+            lastReviewedAt: now(),
+            difficulty: body.rating ?? card.difficulty,
+          }
+        : { ...card, ...body };
+      flashcards = flashcards.map((c) => (c.id === cardId ? updated : c));
+      return json(200, { data: updated });
+    }
+
+    const quizQuestions: QuestionDto[] = [1, 2].map((position) => ({
+      id: `q-${position}`,
+      position,
+      statement: `Questão ${position}?`,
+      options: ['Alfa', 'Beta', 'Gama', 'Delta'],
+      topic: 'Mitose',
+      difficulty: 'easy',
+      references: [
+        { sourceId: 'src-pdf', sourceTitle: 'Mitose.pdf', pageNumber: 2, slideNumber: null },
+      ],
+    }));
+
+    if (/\/dashboard$/.test(url.pathname)) {
+      const deckIds = [...new Set(flashcards.map((card) => card.notebookId))];
+      return json(200, {
+        data: {
+          flashcardDecks: deckIds.map((notebookId) => {
+            const cards = flashcards.filter((card) => card.notebookId === notebookId);
+            return {
+              notebookId,
+              notebookTitle: notebooks.find((nb) => nb.id === notebookId)?.title ?? '',
+              cardCount: cards.length,
+              reviewedCount: cards.filter((card) => card.reviewCount > 0).length,
+              lastReviewedAt: null,
+            };
+          }),
+          topics: attempts.length
+            ? [{ topic: 'Mitose', notebookTitle: 'Citologia', answered: 4, correct: 1 }]
+            : [],
+          evolution: [...attempts].reverse().map((a) => ({
+            attemptId: a.id,
+            quizTitle: 'Simulado de mitose',
+            percentage: a.percentage,
+            submittedAt: a.submittedAt,
+          })),
+          activities: attempts.map((a) => ({
+            id: `attempt-${a.id}`,
+            kind: 'quiz_completed',
+            title: `Simulado concluído: ${a.score}/${a.totalQuestions}`,
+            notebookTitle: 'Citologia',
+            occurredAt: a.submittedAt,
+          })),
+          quizzes,
+        },
+      });
+    }
+    if (/\/quizzes$/.test(url.pathname) && method === 'GET') return json(200, { data: quizzes });
+    const notebookQuizzes = /\/notebooks\/([^/]+)\/quizzes$/.exec(url.pathname);
+    if (notebookQuizzes) {
+      const notebook = notebooks.find((nb) => nb.id === notebookQuizzes[1]);
+      if (!notebook) return notFound('Caderno');
+      if (/falha/i.test(body.topic ?? '')) {
+        return json(503, {
+          error: { code: 'SERVICE_UNAVAILABLE', message: 'A IA não conseguiu gerar o simulado.' },
+        });
+      }
+      const created: QuizSummaryDto = {
+        id: `quiz-${++sequence}`,
+        notebookId: notebook.id,
+        notebookTitle: notebook.title,
+        title: 'Simulado de mitose',
+        difficulty: body.difficulty,
+        questionCount: 2,
+        createdAt: now(),
+        attemptCount: 0,
+        bestScore: null,
+      };
+      quizzes = [created, ...quizzes];
+      return json(201, { data: created });
+    }
+    const quizAttempts = /\/quizzes\/([^/]+)\/attempts$/.exec(url.pathname);
+    if (quizAttempts) {
+      const quiz = quizzes.find((q) => q.id === quizAttempts[1]);
+      if (!quiz) return notFound('Simulado');
+      if (method === 'GET')
+        return json(200, { data: attempts.filter((a) => a.quizId === quiz.id) });
+      // The fake key: option 1 ("Beta") is always the right one.
+      const answers = quizQuestions.map((question) => {
+        const given = body.answers.find(
+          (a: { questionId: string }) => a.questionId === question.id,
+        );
+        const selectedOption = given?.selectedOption ?? null;
+        return {
+          questionId: question.id,
+          position: question.position,
+          statement: question.statement,
+          options: question.options,
+          selectedOption,
+          correctOption: 1,
+          isCorrect: selectedOption === 1,
+          explanation: 'Beta é a correta.',
+          topic: question.topic,
+          references: question.references,
+        };
+      });
+      const score = answers.filter((a) => a.isCorrect).length;
+      const attempt: AttemptResult = {
+        id: `att-${++sequence}`,
+        quizId: quiz.id,
+        score,
+        totalQuestions: 2,
+        percentage: (score / 2) * 100,
+        submittedAt: now(),
+        answers,
+      };
+      attempts = [attempt, ...attempts];
+      return json(201, { data: attempt });
+    }
+    const attemptItem = /\/attempts\/([^/]+)$/.exec(url.pathname);
+    if (attemptItem) {
+      const attempt = attempts.find((a) => a.id === attemptItem[1]);
+      return attempt ? json(200, { data: attempt }) : notFound('Tentativa');
+    }
+    const quizItem = /\/quizzes\/([^/]+)$/.exec(url.pathname);
+    if (quizItem) {
+      const quiz = quizzes.find((q) => q.id === quizItem[1]);
+      if (!quiz) return notFound('Simulado');
+      if (method === 'DELETE') {
+        quizzes = quizzes.filter((q) => q.id !== quiz.id);
+        return json(204, null);
+      }
+      return json(200, { data: { quiz, questions: quizQuestions } });
     }
 
     const search = /\/notebooks\/([^/]+)\/search$/.exec(url.pathname);
@@ -275,6 +493,9 @@ export function createFakeNotebooksApi(
     },
     get sources() {
       return sources;
+    },
+    get flashcards() {
+      return flashcards;
     },
     get conversations() {
       return conversations;
