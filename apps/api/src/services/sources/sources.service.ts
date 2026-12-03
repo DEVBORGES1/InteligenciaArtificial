@@ -16,8 +16,9 @@ export interface SourceContext {
 
 const INTERRUPTED =
   'O processamento foi interrompido (o servidor reiniciou). Use "Reprocessar" para tentar de novo.';
-// Grace period between creating a source and its job showing up in the queue.
-const INTERRUPTED_AFTER_MS = 60_000;
+// A job never outlives its function (maxDuration 300 s on Vercel), and another
+// instance may be running it: only past this window is a source lost.
+const INTERRUPTED_AFTER_MS = 6 * 60_000;
 
 async function requireNotebook(db: DbClient, notebookId: string) {
   const notebook = await notebooksRepository.findById(db, notebookId);

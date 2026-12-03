@@ -1,12 +1,14 @@
 import { logger } from '../../config/logger.js';
+import { keepAlive } from '../../utils/background.js';
 import { processSource, type ProcessingJob } from './source-processor.js';
 
 type Worker = (job: ProcessingJob) => Promise<void>;
 
 /**
- * In-memory queue with limited concurrency. State lives in `sources.status`;
- * a job lost to a restart is detected by `isTracked` and marked as failed so the
- * user can reprocess it (single API instance assumed for the MVP).
+ * In-memory queue with limited concurrency, per instance. State lives in
+ * `sources.status`; on Vercel each job keeps its function alive (`keepAlive`).
+ * A job lost to a restart is marked as failed after a grace period so the user
+ * can reprocess it.
  */
 export class ProcessingQueue {
   private readonly waiting: ProcessingJob[] = [];
@@ -41,7 +43,7 @@ export class ProcessingQueue {
       const job = this.waiting.shift()!;
       this.waitingIds.delete(job.sourceId);
       this.running.add(job.sourceId);
-      this.worker(job)
+      const work = this.worker(job)
         .catch((error: unknown) => logger.error({ err: error }, 'Processing job crashed'))
         .finally(() => {
           this.running.delete(job.sourceId);
@@ -51,6 +53,7 @@ export class ProcessingQueue {
             this.idleResolvers = [];
           }
         });
+      keepAlive(work);
     }
   }
 }

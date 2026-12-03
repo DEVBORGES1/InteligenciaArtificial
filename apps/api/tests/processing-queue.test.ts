@@ -1,9 +1,23 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ProcessingQueue } from '../src/services/sources/processing-queue.js';
+import { keepAlive } from '../src/utils/background.js';
+
+vi.mock('../src/utils/background.js', () => ({ keepAlive: vi.fn() }));
 
 const job = (sourceId: string) => ({ sourceId, accessToken: 't' });
 
 describe('ProcessingQueue', () => {
+  it('keeps the function alive while a job runs', async () => {
+    vi.mocked(keepAlive).mockClear();
+    const queue = new ProcessingQueue(async () => undefined, 1);
+
+    queue.enqueue(job('a'));
+    await queue.onIdle();
+
+    expect(keepAlive).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(keepAlive).mock.calls[0]![0]).toBeInstanceOf(Promise);
+  });
+
   it('runs jobs with limited concurrency', async () => {
     let running = 0;
     let peak = 0;

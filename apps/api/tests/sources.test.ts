@@ -239,7 +239,7 @@ describe('sources API', () => {
 
   describe('management', () => {
     it('lists sources and marks jobs lost on restart as failed', async () => {
-      const old = new Date(Date.now() - 5 * 60_000).toISOString();
+      const old = new Date(Date.now() - 7 * 60_000).toISOString();
       repo.listByNotebook.mockResolvedValue([
         source({ status: 'processing', updatedAt: old }),
         source({ id: 'fresh', status: 'pending' }),
@@ -253,6 +253,17 @@ describe('sources API', () => {
       expect(res.status).toBe(200);
       expect(res.body.data.map((s: SourceDto) => s.status)).toEqual(['failed', 'pending']);
       expect(repo.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not mark a source processed elsewhere as interrupted before 6 minutes', async () => {
+      const recent = new Date(Date.now() - 5 * 60_000).toISOString();
+      repo.findById.mockResolvedValue(source({ status: 'processing', updatedAt: recent }));
+
+      const res = await request(app).get(`/api/v1/sources/${SRC}`).set(auth);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.status).toBe('processing');
+      expect(repo.update).not.toHaveBeenCalled();
     });
 
     it('renames a source', async () => {
