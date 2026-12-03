@@ -163,6 +163,7 @@ Verificação de ponta a ponta no JVProject com o Gemini real: respostas correta
 - Prazo total de 150 s por chamada ao Gemini (antes podia segurar a requisição por mais de 9 min)
 - Rate limit de gerações (15 por 10 min por usuário)
 - Auditoria do código e do banco: tipos conferidos contra o JVProject (colunas e permissões por coluna de `quiz_questions`), `npm audit` sem vulnerabilidades
+- Migration `20261203115033_lock_quiz_questions` (aplicada no JVProject): `authenticated` perde o UPDATE em `quiz_questions`; questões ficam imutáveis e o dono não consegue alterar o próprio gabarito
 - Testes: 202 na API e 98 no web
 
 ### Sprint 10 (parcial)
@@ -191,7 +192,6 @@ Verificação de ponta a ponta no JVProject com o Gemini real: respostas correta
 - **Node 22.19+:** exigido pelas dependências atuais (`engines` no `package.json`).
 - **E-mails do Supabase:** o SMTP padrão do Supabase tem limite baixo de envios por hora (confirmação e redefinição de senha). Para uso real, configurar um SMTP próprio no painel.
 - **Bundle do frontend:** páginas divididas por rota; o chunk `react` (react-dom + router) tem ~520 kB (161 kB gzip) e o `supabase` ~220 kB.
-- **Gabarito editável pelo dono:** o papel `authenticated` tem UPDATE em `quiz_questions.correct_option` (só nas próprias linhas). Não vaza dados entre usuários; se quiser impedir a adulteração do próprio gabarito, revogue UPDATE nessa coluna (migration).
 - **Hospedagem do frontend:** por ser SPA com rotas no cliente, o servidor de produção precisa redirecionar rotas desconhecidas para `index.html` (já há `apps/web/vercel.json`; para outro host, replicar o rewrite).
 - **Autor dos commits:** no ambiente de desenvolvimento em nuvem, o Git está configurado com um autor genérico. Ajustar `git config user.name/user.email` antes de publicar, se necessário.
 

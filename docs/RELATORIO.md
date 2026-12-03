@@ -27,7 +27,7 @@ Partindo da `origin/main` (Sprints 0–5 mergeadas), foram implementadas as Spri
 - **Mensagens:** erros da IA deixaram de dizer "O tutor" em contextos de geração.
 - **Menos código repetido:** `groundedLocations` (API), `formatLocation` e `errorMessage` (web) substituem cópias em 3–5 arquivos.
 - **Mais leve:** páginas em chunks por rota e vendor separado (`react`, `supabase`); o chunk único de 873 kB virou `index` 90 kB + `react` 524 kB + `supabase` 219 kB (cache melhor, carga inicial menor por página).
-- **Banco real (JVProject, só leitura):** colunas das 6 tabelas novas batem com os tipos da API; `authenticated` não tem SELECT em `quiz_questions.correct_option/explanation`. Observação: tem UPDATE nessas colunas (só nas próprias linhas) — ver PROXIMOS-PASSOS §3.4.
+- **Banco real (JVProject, só leitura):** colunas das 6 tabelas novas batem com os tipos da API; `authenticated` não tem SELECT em `quiz_questions.correct_option/explanation`. Observação: tinha UPDATE nessas colunas (só nas próprias linhas); revogado depois pela migration `20261203115033_lock_quiz_questions`.
 - `npm audit`: 0 vulnerabilidades.
 
 ## O que NÃO foi feito / limites

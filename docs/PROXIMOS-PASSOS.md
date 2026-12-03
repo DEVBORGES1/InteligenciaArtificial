@@ -30,7 +30,7 @@ Node 22.19+ (`node -v`). Commits sem coautoria de IA: confira `git config user.n
 1. Revogar a chave do Gemini colada no chat e usar outra só no `.env`.
 2. Apagar os usuários de teste `e2e-a@docsense.test` e `e2e-b@docsense.test` (Supabase → Authentication → Users) e conferir o bucket `sources`.
 3. Supabase → Authentication → URL Configuration: `Site URL` = `http://localhost:5173` e `http://localhost:5173/**` em Redirect URLs.
-4. Opcional: impedir que o usuário altere o gabarito do próprio simulado — nova migration `revoke update (correct_option, explanation) on public.quiz_questions from authenticated;`.
+4. ~~Impedir que o usuário altere o gabarito do próprio simulado~~ — feito na migration `20261203115033_lock_quiz_questions` (aplicada no JVProject).
 
 ## 4. Validar as Sprints 6 a 8 de ponta a ponta (a parte mais importante)
 

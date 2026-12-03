@@ -247,7 +247,7 @@ Cartões que o modelo não consegue ancorar em um trecho enviado, ou repetidos, 
 Regras:
 
 - Questões inválidas (menos/mais de 4 alternativas, alternativas repetidas, gabarito fora de 0–3, sem trecho de origem) são descartadas; a ordem das alternativas é embaralhada no servidor.
-- Gabarito (`correct_option`) e explicação não são legíveis pelo papel `authenticated` (permissão por coluna). A API os lê com `service_role`, **sempre filtrando por `user_id`** e depois de confirmar com o token do usuário que o simulado é dele. Tentativas e respostas só são gravadas pela API.
+- Gabarito (`correct_option`) e explicação não são legíveis pelo papel `authenticated` (permissão por coluna), e as questões não podem ser alteradas por ele (sem UPDATE em `quiz_questions`). A API os lê com `service_role`, **sempre filtrando por `user_id`** e depois de confirmar com o token do usuário que o simulado é dele. Tentativas e respostas só são gravadas pela API.
 - O cliente nunca envia nota: campos extras (ex.: `score`) são rejeitados. Questão em branco conta como erro; questão de outro simulado ou repetida → 400.
 - Requer `SUPABASE_SERVICE_ROLE_KEY` no servidor (sem ela, o envio responde 503).
 
