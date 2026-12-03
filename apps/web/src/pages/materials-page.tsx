@@ -17,7 +17,7 @@ import { filterNotebooks } from '@/lib/workspace';
 
 export function MaterialsPage() {
   const { openAddMaterial, openCreateNotebook, openEditNotebook, openDeleteNotebook } = useLayout();
-  const workspace = useWorkspaceData();
+  const workspace = useWorkspaceData({ aggregates: false });
   const notebookActions = workspace.isDemo
     ? {}
     : { onEdit: openEditNotebook, onDelete: openDeleteNotebook };

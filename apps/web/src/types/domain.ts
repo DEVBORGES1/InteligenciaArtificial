@@ -52,6 +52,14 @@ export interface QuizSummary {
   createdAt: string;
 }
 
+export interface EvolutionPoint {
+  attemptId: string;
+  quizTitle: string;
+  /** 0–100. */
+  percentage: number;
+  submittedAt: string;
+}
+
 export interface TopicPerformance {
   topic: string;
   notebookTitle: string;
@@ -84,5 +92,6 @@ export interface WorkspaceData {
   flashcardDecks: FlashcardDeckSummary[];
   quizzes: QuizSummary[];
   topics: TopicPerformance[];
+  evolution: EvolutionPoint[];
   stats: StudyStats;
 }

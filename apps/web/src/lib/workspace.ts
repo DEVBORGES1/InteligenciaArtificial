@@ -1,6 +1,8 @@
+import type { DashboardDto } from '@/services/dashboard';
 import type { NotebookDto } from '@/services/notebooks';
 import type {
   ActivityItem,
+  EvolutionPoint,
   FlashcardDeckSummary,
   NotebookSummary,
   QuizSummary,
@@ -16,6 +18,7 @@ export interface WorkspaceRecords {
   flashcardDecks: FlashcardDeckSummary[];
   quizzes: QuizSummary[];
   topics: TopicPerformance[];
+  evolution: EvolutionPoint[];
 }
 
 export const EMPTY_RECORDS: WorkspaceRecords = {
@@ -24,6 +27,7 @@ export const EMPTY_RECORDS: WorkspaceRecords = {
   flashcardDecks: [],
   quizzes: [],
   topics: [],
+  evolution: [],
 };
 
 const SOURCE_TYPES = new Set<string>(['pdf', 'docx', 'pptx', 'txt', 'md', 'url']);
@@ -97,4 +101,27 @@ function normalize(text: string): string {
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
     .trim();
+}
+
+/** Adds what the API aggregates (flashcards, quizzes, topics, activity) to the notebook records. */
+export function mergeDashboard(base: WorkspaceRecords, dashboard: DashboardDto): WorkspaceRecords {
+  return {
+    ...base,
+    flashcardDecks: dashboard.flashcardDecks,
+    quizzes: dashboard.quizzes.map((quiz) => ({
+      id: quiz.id,
+      title: quiz.title,
+      notebookTitle: quiz.notebookTitle,
+      questionCount: quiz.questionCount,
+      difficulty: quiz.difficulty,
+      attemptCount: quiz.attemptCount,
+      bestScore: quiz.bestScore === null ? null : quiz.bestScore / 100,
+      createdAt: quiz.createdAt,
+    })),
+    topics: dashboard.topics,
+    evolution: dashboard.evolution,
+    activities: [...base.activities, ...dashboard.activities].toSorted((a, b) =>
+      b.occurredAt.localeCompare(a.occurredAt),
+    ),
+  };
 }

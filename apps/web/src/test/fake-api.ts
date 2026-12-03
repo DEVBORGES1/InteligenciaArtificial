@@ -256,6 +256,40 @@ export function createFakeNotebooksApi(
       ],
     }));
 
+    if (/\/dashboard$/.test(url.pathname)) {
+      const deckIds = [...new Set(flashcards.map((card) => card.notebookId))];
+      return json(200, {
+        data: {
+          flashcardDecks: deckIds.map((notebookId) => {
+            const cards = flashcards.filter((card) => card.notebookId === notebookId);
+            return {
+              notebookId,
+              notebookTitle: notebooks.find((nb) => nb.id === notebookId)?.title ?? '',
+              cardCount: cards.length,
+              reviewedCount: cards.filter((card) => card.reviewCount > 0).length,
+              lastReviewedAt: null,
+            };
+          }),
+          topics: attempts.length
+            ? [{ topic: 'Mitose', notebookTitle: 'Citologia', answered: 4, correct: 1 }]
+            : [],
+          evolution: [...attempts].reverse().map((a) => ({
+            attemptId: a.id,
+            quizTitle: 'Simulado de mitose',
+            percentage: a.percentage,
+            submittedAt: a.submittedAt,
+          })),
+          activities: attempts.map((a) => ({
+            id: `attempt-${a.id}`,
+            kind: 'quiz_completed',
+            title: `Simulado concluído: ${a.score}/${a.totalQuestions}`,
+            notebookTitle: 'Citologia',
+            occurredAt: a.submittedAt,
+          })),
+          quizzes,
+        },
+      });
+    }
     if (/\/quizzes$/.test(url.pathname) && method === 'GET') return json(200, { data: quizzes });
     const notebookQuizzes = /\/notebooks\/([^/]+)\/quizzes$/.exec(url.pathname);
     if (notebookQuizzes) {
