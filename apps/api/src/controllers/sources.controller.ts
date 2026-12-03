@@ -5,8 +5,11 @@ import { AppError } from '../utils/app-error.js';
 import { notebookParamsSchema } from '../validators/notebook.validators.js';
 import {
   addUrlSourceSchema,
+  completeUploadSchema,
+  createUploadSchema,
   renameSourceSchema,
   sourceParamsSchema,
+  uploadParamsSchema,
 } from '../validators/source.validators.js';
 
 function context(req: Request): SourceContext {
@@ -23,6 +26,19 @@ export const uploadSource: RequestHandler = async (req, res) => {
   const { id } = notebookParamsSchema.parse(req.params);
   if (!req.file) throw AppError.badRequest('Envie um arquivo no campo "file".');
   const source = await sourcesService.addFile(context(req), id, req.file);
+  res.status(201).json({ data: source });
+};
+
+export const createUpload: RequestHandler = async (req, res) => {
+  const { id } = notebookParamsSchema.parse(req.params);
+  const input = createUploadSchema.parse(req.body ?? {});
+  res.status(201).json({ data: await sourcesService.createUpload(context(req), id, input) });
+};
+
+export const completeUpload: RequestHandler = async (req, res) => {
+  const { id, sourceId } = uploadParamsSchema.parse(req.params);
+  const input = completeUploadSchema.parse(req.body ?? {});
+  const source = await sourcesService.completeUpload(context(req), id, sourceId, input);
   res.status(201).json({ data: source });
 };
 

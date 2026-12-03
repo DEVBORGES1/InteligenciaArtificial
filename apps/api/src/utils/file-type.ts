@@ -1,3 +1,4 @@
+import { env } from '../config/env.js';
 import { AppError } from './app-error.js';
 import type { SourceKind } from '../processors/types.js';
 
@@ -60,6 +61,18 @@ export interface DetectedFile {
   extension: string;
 }
 
+/** Kind, stored extension and canonical MIME from the file name alone (415 when unsupported). */
+export function extensionKind(filename: string): {
+  kind: SourceKind;
+  extension: string;
+  mime: string;
+} {
+  const extension = filename.split('.').pop()?.toLowerCase() ?? '';
+  const kind = filename.includes('.') ? EXTENSIONS[extension] : undefined;
+  if (!kind) throw unsupported();
+  return { kind, extension: kind === 'md' ? 'md' : extension, mime: KINDS[kind].mime };
+}
+
 /**
  * Accepts a file only when extension, declared MIME type and actual content
  * agree. The declared type alone is never trusted.
@@ -69,9 +82,7 @@ export function detectFileType(
   declaredMime: string,
   buffer: Buffer,
 ): DetectedFile {
-  const extension = filename.split('.').pop()?.toLowerCase() ?? '';
-  const kind = filename.includes('.') ? EXTENSIONS[extension] : undefined;
-  if (!kind) throw unsupported();
+  const { kind, extension } = extensionKind(filename);
 
   const info = KINDS[kind];
   const mime = declaredMime.split(';')[0]!.trim().toLowerCase();
@@ -81,5 +92,13 @@ export function detectFileType(
   if (!hasSignature(kind, buffer)) {
     throw AppError.badRequest('O conteúdo do arquivo não corresponde à extensão.');
   }
-  return { kind, mime: info.mime, extension: kind === 'md' ? 'md' : extension };
+  return { kind, mime: info.mime, extension };
 }
+
+/** 413 for files above `MAX_UPLOAD_SIZE_MB`. */
+export const fileTooLarge = () =>
+  new AppError(
+    413,
+    'PAYLOAD_TOO_LARGE',
+    `O arquivo excede o limite de ${env.MAX_UPLOAD_SIZE_MB} MB.`,
+  );

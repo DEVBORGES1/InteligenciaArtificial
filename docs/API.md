@@ -93,22 +93,27 @@ Exemplo de caderno:
 
 ### Fontes
 
-| Método | Rota                         | Status | Descrição                                                      |
-| ------ | ---------------------------- | ------ | -------------------------------------------------------------- |
-| GET    | `/notebooks/:id/sources`     | ✅ S3  | Fontes do caderno, mais recentes primeiro                      |
-| POST   | `/notebooks/:id/sources`     | ✅ S3  | Upload `multipart/form-data`, um arquivo no campo `file` (201) |
-| POST   | `/notebooks/:id/sources/url` | ✅ S3  | Importa uma página: `{ "url": "https://…", "title"?: "…" }`    |
-| GET    | `/sources/:id`               | ✅ S3  | Detalhe                                                        |
-| PATCH  | `/sources/:id`               | ✅ S3  | Renomeia: `{ "title": "…" }`                                   |
-| DELETE | `/sources/:id`               | ✅ S3  | Exclui a fonte, seus trechos e o arquivo no Storage (204)      |
-| POST   | `/sources/:id/reprocess`     | ✅ S3  | Reprocessa (202); 409 se já estiver em processamento           |
+| Método | Rota                                                | Status | Descrição                                                                                                      |
+| ------ | --------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------- |
+| GET    | `/notebooks/:id/sources`                            | ✅ S3  | Fontes do caderno, mais recentes primeiro                                                                      |
+| POST   | `/notebooks/:id/sources`                            | ✅ S3  | Upload `multipart/form-data`, um arquivo no campo `file` (201)                                                 |
+| POST   | `/notebooks/:id/sources/url`                        | ✅ S3  | Importa uma página: `{ "url": "https://…", "title"?: "…" }`                                                    |
+| POST   | `/notebooks/:id/sources/uploads`                    | ✅ S10 | Envio direto, passo 1: `{ "fileName": "aula.pdf", "size": 1048576 }` → `{ sourceId, path, contentType }` (201) |
+| POST   | `/notebooks/:id/sources/uploads/:sourceId/complete` | ✅ S10 | Envio direto, passo 3: `{ "fileName": "aula.pdf" }` → fonte criada (201)                                       |
+| GET    | `/sources/:id`                                      | ✅ S3  | Detalhe                                                                                                        |
+| PATCH  | `/sources/:id`                                      | ✅ S3  | Renomeia: `{ "title": "…" }`                                                                                   |
+| DELETE | `/sources/:id`                                      | ✅ S3  | Exclui a fonte, seus trechos e o arquivo no Storage (204)                                                      |
+| POST   | `/sources/:id/reprocess`                            | ✅ S3  | Reprocessa (202); 409 se já estiver em processamento                                                           |
 
 Regras:
 
 - Formatos: PDF, DOCX, PPTX, TXT e Markdown (`.md`/`.markdown`), até `MAX_UPLOAD_SIZE_MB` (20 MB). Extensão, MIME declarado e assinatura do conteúdo precisam concordar: formato não suportado → 415; conteúdo que não bate com a extensão → 400; tamanho → 413.
 - URLs: apenas `http`/`https` públicas. Endereços privados, loopback e link-local são recusados na validação **e** na conexão (proteção contra DNS rebinding); cada redirecionamento é revalidado (máx. 5); timeout de 15 s; páginas até 5 MB; só conteúdo textual (HTML, texto, Markdown).
 - O processamento é assíncrono: `pending → processing → ready` ou `failed` com `errorMessage` seguro para exibição. O cliente consulta a lista até não haver fontes em andamento.
-- Limite de 40 fontes novas por usuário a cada 10 minutos (429).
+- Limite de 40 fontes novas por usuário a cada 10 minutos (429), contado também nas rotas de envio direto.
+- **Envio direto ao Storage** (usado pelo frontend; necessário na Vercel, que recusa corpos acima de 4,5 MB): (1) `POST …/uploads` valida extensão (415) e tamanho (413) e reserva o caminho `{user_id}/{notebook_id}/{source_id}/file.{ext}`; (2) o navegador envia o arquivo para esse caminho no bucket `sources` com a sessão do usuário, usando o `contentType` devolvido (o bucket só aceita os tipos canônicos, e o navegador pode não informar nenhum, como `.md` no Windows); (3) `POST …/uploads/:sourceId/complete` recalcula o caminho (nunca o recebe do cliente), baixa o objeto e confere a assinatura do conteúdo. Objeto ausente → 400; conteúdo que não bate com a extensão → 400 e o objeto é apagado; fonte já registrada → 409.
+- O upload `multipart` continua disponível, mas na Vercel só aceita arquivos de até ~4 MB.
+- Um envio abandonado entre os passos 2 e 3 deixa o arquivo no Storage sem fonte associada (aceito no MVP).
 
 Exemplo de fonte:
 

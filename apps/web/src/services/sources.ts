@@ -1,4 +1,5 @@
-import { apiRequest } from './api';
+import { uploadSourceFile } from '@/lib/supabase';
+import { ApiError, apiRequest } from './api';
 
 export type SourceType = 'pdf' | 'docx' | 'pptx' | 'txt' | 'md' | 'url';
 export type SourceStatus = 'pending' | 'processing' | 'ready' | 'failed';
@@ -24,10 +25,29 @@ export interface SourceDto {
 
 export const sourcesApi = {
   list: (notebookId: string) => apiRequest<SourceDto[]>(`/notebooks/${notebookId}/sources`),
-  upload: (notebookId: string, file: File) => {
-    const body = new FormData();
-    body.append('file', file);
-    return apiRequest<SourceDto>(`/notebooks/${notebookId}/sources`, { method: 'POST', body });
+  /**
+   * Envio direto ao Storage (a API na Vercel não recebe corpos grandes):
+   * reserva o caminho na API, envia o arquivo e pede à API para registrá-lo.
+   */
+  upload: async (notebookId: string, file: File) => {
+    const base = `/notebooks/${notebookId}/sources/uploads`;
+    const { sourceId, path, contentType } = await apiRequest<{
+      sourceId: string;
+      path: string;
+      contentType: string;
+    }>(base, {
+      method: 'POST',
+      body: JSON.stringify({ fileName: file.name, size: file.size }),
+    });
+    try {
+      await uploadSourceFile(path, file, contentType);
+    } catch {
+      throw new ApiError(0, 'UPLOAD_FAILED', 'Não foi possível enviar o arquivo.');
+    }
+    return apiRequest<SourceDto>(`${base}/${sourceId}/complete`, {
+      method: 'POST',
+      body: JSON.stringify({ fileName: file.name }),
+    });
   },
   addUrl: (notebookId: string, url: string) =>
     apiRequest<SourceDto>(`/notebooks/${notebookId}/sources/url`, {

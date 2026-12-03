@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectFileType } from '../src/utils/file-type.js';
+import { detectFileType, extensionKind } from '../src/utils/file-type.js';
 
 const PDF = Buffer.from('%PDF-1.7\n...');
 const ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]);
@@ -50,6 +50,24 @@ describe('detectFileType', () => {
   it('rejects empty files', () => {
     expect(() => detectFileType('a.txt', 'text/plain', Buffer.alloc(0))).toThrow(
       'O arquivo está vazio.',
+    );
+  });
+});
+
+describe('extensionKind', () => {
+  it('maps a file name to its kind and stored extension', () => {
+    expect(extensionKind('Resumo.MARKDOWN')).toEqual({
+      kind: 'md',
+      extension: 'md',
+      mime: 'text/markdown',
+    });
+    expect(extensionKind('slides.pptx')).toMatchObject({ kind: 'pptx', extension: 'pptx' });
+  });
+
+  it('rejects unsupported or missing extensions with 415', () => {
+    expect(() => extensionKind('foto.gif')).toThrow(expect.objectContaining({ statusCode: 415 }));
+    expect(() => extensionKind('sem-extensao')).toThrow(
+      expect.objectContaining({ statusCode: 415 }),
     );
   });
 });

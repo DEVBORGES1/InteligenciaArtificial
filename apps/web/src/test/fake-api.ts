@@ -40,6 +40,7 @@ export function createFakeNotebooksApi(
   let quizzes: QuizSummaryDto[] = [];
   let attempts: AttemptResult[] = [];
   let sequence = 0;
+  const pendingUploads = new Map<string, { size: number }>();
   const now = () => new Date(Date.UTC(2026, 11, 2, 12, 0, ++sequence)).toISOString();
 
   function newSource(notebookId: string, partial: Partial<SourceDto>): SourceDto {
@@ -393,6 +394,39 @@ export function createFakeNotebooksApi(
       return json(200, { data: { query: body.query.trim(), results } });
     }
 
+    // Direct upload: reserve a path, (Storage is mocked), then register the file.
+    const upload = /\/notebooks\/([^/]+)\/sources\/uploads(?:\/([^/]+)\/complete)?$/.exec(
+      url.pathname,
+    );
+    if (upload && method === 'POST') {
+      const [, notebookId, sourceId] = upload;
+      if (!notebooks.some((nb) => nb.id === notebookId)) return notFound('Caderno');
+      if (!sourceId) {
+        const id = `src-up-${++sequence}`;
+        const extension = (body.fileName as string).split('.').pop()!.toLowerCase();
+        pendingUploads.set(id, { size: body.size });
+        return json(201, {
+          data: {
+            sourceId: id,
+            path: `user-1/${notebookId}/${id}/file.${extension}`,
+            contentType: extension === 'pdf' ? 'application/pdf' : 'text/plain',
+          },
+        });
+      }
+      const extension = (body.fileName as string).split('.').pop()!.toLowerCase();
+      const created = newSource(notebookId!, {
+        id: sourceId,
+        title: body.fileName,
+        type: TYPES[extension] ?? 'txt',
+        sizeBytes: pendingUploads.get(sourceId)?.size ?? null,
+      });
+      sources = [created, ...sources];
+      notebooks = notebooks.map((nb) =>
+        nb.id === notebookId ? { ...nb, sourceCount: nb.sourceCount + 1 } : nb,
+      );
+      return json(201, { data: created });
+    }
+
     const notebookSources = /\/notebooks\/([^/]+)\/sources(\/url)?$/.exec(url.pathname);
     if (notebookSources) {
       const [, notebookId, isUrl] = notebookSources;
@@ -415,18 +449,7 @@ export function createFakeNotebooksApi(
         sources = [created, ...sources];
         return json(201, { data: created });
       }
-      const file = (init.body as FormData).get('file') as File;
-      const extension = file.name.split('.').pop()!.toLowerCase();
-      const created = newSource(notebookId!, {
-        title: file.name,
-        type: TYPES[extension] ?? 'txt',
-        sizeBytes: file.size,
-      });
-      sources = [created, ...sources];
-      notebooks = notebooks.map((nb) =>
-        nb.id === notebookId ? { ...nb, sourceCount: nb.sourceCount + 1 } : nb,
-      );
-      return json(201, { data: created });
+      return json(400, { error: { code: 'BAD_REQUEST', message: 'Use o envio direto.' } });
     }
 
     const sourceMatch = /\/sources\/([^/]+)(\/reprocess)?$/.exec(url.pathname);
