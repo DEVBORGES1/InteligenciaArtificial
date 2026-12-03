@@ -7,6 +7,8 @@ import { createFakeNotebooksApi } from './fake-api';
 vi.mock('@/lib/supabase', () => ({
   supabase: null,
   getAccessToken: async () => 'test-token',
+  // Direct upload to Storage: the fake API checks only the API calls around it.
+  uploadSourceFile: vi.fn(async () => undefined),
 }));
 
 // jsdom does not implement the modal API of <dialog>.

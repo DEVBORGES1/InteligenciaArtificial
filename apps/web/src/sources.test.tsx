@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { NotebookDto } from './services/notebooks';
 import type { SourceDto } from './services/sources';
+import { uploadSourceFile } from './lib/supabase';
 import { createFakeNotebooksApi } from './test/fake-api';
 import { renderApp } from './test/render-app';
 
@@ -81,6 +82,32 @@ describe('notebook page', () => {
     await waitFor(() => expect(within(row).getByText('Pronta')).toBeInTheDocument(), {
       timeout: 4000,
     });
+  });
+
+  it('sends the file straight to storage before registering it', async () => {
+    const { user, api } = setup();
+    await screen.findByText('Nenhuma fonte neste caderno');
+    const pdf = file('aula.pdf', '%PDF-1', 'application/pdf');
+
+    await user.upload(screen.getByLabelText('Selecionar arquivos'), pdf);
+
+    await screen.findByRole('listitem', { name: 'aula.pdf' });
+    const id = api.sources[0]!.id;
+    expect(uploadSourceFile).toHaveBeenCalledWith(`user-1/nb-1/${id}/file.pdf`, pdf);
+  });
+
+  it('shows an error when the storage upload fails', async () => {
+    const { user, api } = setup();
+    await screen.findByText('Nenhuma fonte neste caderno');
+    vi.mocked(uploadSourceFile).mockRejectedValueOnce(new Error('storage down'));
+
+    await user.upload(
+      screen.getByLabelText('Selecionar arquivos'),
+      file('aula.pdf', '%PDF-1', 'application/pdf'),
+    );
+
+    expect(await screen.findByText('Não foi possível enviar o arquivo.')).toBeInTheDocument();
+    expect(api.sources).toHaveLength(0);
   });
 
   it('rejects unsupported files before uploading', async () => {
