@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as CoverageModule from '../src/services/rag/coverage.service.js';
 import { createApp } from '../src/app.js';
 import { notebooksRepository } from '../src/repositories/notebooks.repository.js';
 import {
@@ -20,7 +21,7 @@ vi.mock('../src/config/supabase.js', () => ({ createUserClient: vi.fn(() => ({ f
 vi.mock('../src/services/ai/gemini-chat.js', () => ({ generateJson: vi.fn() }));
 vi.mock('../src/services/rag/retrieval.service.js', () => ({ retrieveChunks: vi.fn() }));
 vi.mock('../src/services/rag/coverage.service.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/services/rag/coverage.service.js')>()),
+  ...(await importOriginal<typeof CoverageModule>()),
   loadCoverage: vi.fn(),
 }));
 vi.mock('../src/repositories/notebooks.repository.js', () => ({

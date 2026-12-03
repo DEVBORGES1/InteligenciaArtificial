@@ -1,17 +1,21 @@
 import { Layers } from 'lucide-react';
-import { ROUTES } from '@/components/layout/nav-items';
+import { notebookFlashcardsPath, ROUTES } from '@/components/layout/nav-items';
 import { DemoBadge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Meter } from '@/components/ui/meter';
 import { PageHeader } from '@/components/ui/page-header';
+import { useNotebooks } from '@/hooks/use-notebooks';
 import { useWorkspaceData } from '@/hooks/use-workspace-data';
 import { formatRelativeTime, plural } from '@/lib/format';
 
 export function FlashcardsPage() {
   const workspace = useWorkspaceData();
   const decks = workspace.flashcardDecks;
+  const { notebooks } = useNotebooks();
+  // Real mode: each notebook has its own deck, opened on the notebook's flashcards page.
+  const realDecks = !workspace.isDemo && notebooks.length > 0;
 
   return (
     <div className="space-y-6">
@@ -24,7 +28,24 @@ export function FlashcardsPage() {
         description="Revise conceitos-chave com cartões gerados a partir dos seus materiais."
       />
 
-      {decks.length === 0 ? (
+      {realDecks ? (
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {notebooks.map((notebook) => (
+            <li key={notebook.id}>
+              <Card className="flex h-full flex-col gap-4 p-5">
+                <h2 className="truncate font-semibold">{notebook.title}</h2>
+                <ButtonLink
+                  to={notebookFlashcardsPath(notebook.id)}
+                  variant="secondary"
+                  className="mt-auto"
+                >
+                  <Layers /> Abrir flashcards
+                </ButtonLink>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : decks.length === 0 ? (
         <EmptyState
           icon={Layers}
           title="Nenhum flashcard criado"

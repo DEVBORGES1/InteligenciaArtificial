@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import type { NotebookDto } from '@/services/notebooks';
 import type { SourceDto } from '@/services/sources';
+import type { FlashcardDto, MaterialDto } from '@/services/study';
 import type { ConversationDto, MessageDto } from '@/services/tutor';
 
 const json = (status: number, body: unknown) =>
@@ -33,6 +34,8 @@ export function createFakeNotebooksApi(
   let sources = [...initialSources];
   let conversations: ConversationDto[] = [];
   let messages: (MessageDto & { conversationId: string })[] = [];
+  let materials: MaterialDto[] = [];
+  let flashcards: FlashcardDto[] = [];
   let sequence = 0;
   const now = () => new Date(Date.UTC(2026, 11, 2, 12, 0, ++sequence)).toISOString();
 
@@ -148,6 +151,94 @@ export function createFakeNotebooksApi(
       };
       conversations = conversations.map((c) => (c.id === conversationId ? updated : c));
       return json(201, { data: { conversation: updated, question, answer } });
+    }
+
+    const materialsList = /\/notebooks\/([^/]+)\/materials$/.exec(url.pathname);
+    if (materialsList) {
+      const notebookId = materialsList[1]!;
+      if (!notebooks.some((nb) => nb.id === notebookId)) return notFound('Caderno');
+      if (method === 'GET') {
+        return json(200, { data: materials.filter((m) => m.notebookId === notebookId) });
+      }
+      if (/falha/i.test(body.topic ?? '')) {
+        return json(503, {
+          error: { code: 'SERVICE_UNAVAILABLE', message: 'A IA não conseguiu gerar o material.' },
+        });
+      }
+      const created: MaterialDto = {
+        id: `mat-${++sequence}`,
+        notebookId,
+        type: body.type,
+        title: body.topic ? `Resumo: ${body.topic}` : 'Resumo da mitose',
+        content: {
+          sections: [{ heading: 'Fases', text: 'A mitose tem quatro fases [1].', references: [1] }],
+          references: [
+            {
+              index: 1,
+              sourceId: 'src-pdf',
+              sourceTitle: 'Mitose.pdf',
+              pageNumber: 2,
+              slideNumber: null,
+              quote: 'Prófase, metáfase, anáfase e telófase.',
+            },
+          ],
+        },
+        sourceIds: ['src-pdf'],
+        createdAt: now(),
+      };
+      materials = [created, ...materials];
+      return json(201, { data: created });
+    }
+
+    const materialItem = /\/materials\/([^/]+)$/.exec(url.pathname);
+    if (materialItem && method === 'DELETE') {
+      materials = materials.filter((m) => m.id !== materialItem[1]);
+      return json(204, null);
+    }
+
+    const flashcardsList = /\/notebooks\/([^/]+)\/flashcards(\/generate)?$/.exec(url.pathname);
+    if (flashcardsList) {
+      const [, notebookId, isGenerate] = flashcardsList;
+      if (!notebooks.some((nb) => nb.id === notebookId)) return notFound('Caderno');
+      if (!isGenerate) {
+        return json(200, { data: flashcards.filter((c) => c.notebookId === notebookId) });
+      }
+      const created = Array.from({ length: Math.min(body.count ?? 10, 2) }, (_, i) => ({
+        id: `card-${++sequence}`,
+        notebookId: notebookId!,
+        front: `Pergunta ${i + 1}?`,
+        back: `Resposta ${i + 1}`,
+        difficulty: 'medium' as const,
+        references: [
+          { sourceId: 'src-pdf', sourceTitle: 'Mitose.pdf', pageNumber: 2, slideNumber: null },
+        ],
+        reviewCount: 0,
+        lastReviewedAt: null,
+        createdAt: now(),
+      }));
+      flashcards = [...flashcards, ...created];
+      return json(201, { data: created });
+    }
+
+    const flashcardItem = /\/flashcards\/([^/]+)(\/review)?$/.exec(url.pathname);
+    if (flashcardItem) {
+      const [, cardId, isReview] = flashcardItem;
+      const card = flashcards.find((c) => c.id === cardId);
+      if (!card) return notFound('Flashcard');
+      if (method === 'DELETE') {
+        flashcards = flashcards.filter((c) => c.id !== cardId);
+        return json(204, null);
+      }
+      const updated: FlashcardDto = isReview
+        ? {
+            ...card,
+            reviewCount: card.reviewCount + 1,
+            lastReviewedAt: now(),
+            difficulty: body.rating ?? card.difficulty,
+          }
+        : { ...card, ...body };
+      flashcards = flashcards.map((c) => (c.id === cardId ? updated : c));
+      return json(200, { data: updated });
     }
 
     const search = /\/notebooks\/([^/]+)\/search$/.exec(url.pathname);
@@ -275,6 +366,9 @@ export function createFakeNotebooksApi(
     },
     get sources() {
       return sources;
+    },
+    get flashcards() {
+      return flashcards;
     },
     get conversations() {
       return conversations;

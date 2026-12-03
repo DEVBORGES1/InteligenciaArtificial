@@ -1,9 +1,10 @@
-import { ArrowLeft, Bot, FileStack, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, Bot, FileStack, Layers, Pencil, Trash2 } from 'lucide-react';
 import { useParams } from 'react-router';
-import { ROUTES, tutorPath } from '@/components/layout/nav-items';
+import { notebookFlashcardsPath, ROUTES, tutorPath } from '@/components/layout/nav-items';
 import { NotebooksLoadError } from '@/components/notebooks/notebooks-load-state';
 import { NotebookSearch } from '@/components/search/notebook-search';
 import { SourceList } from '@/components/sources/source-list';
+import { StudyMaterials } from '@/components/study/study-materials';
 import { SourceUploader } from '@/components/sources/source-uploader';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
@@ -65,6 +66,9 @@ function NotebookDetail({ notebook }: { notebook: NotebookSummary }) {
             <ButtonLink to={tutorPath(notebook.id)}>
               <Bot /> Abrir tutor
             </ButtonLink>
+            <ButtonLink to={notebookFlashcardsPath(notebook.id)} variant="secondary">
+              <Layers /> Flashcards
+            </ButtonLink>
             <Button variant="secondary" onClick={() => openEditNotebook(notebook)}>
               <Pencil /> Editar
             </Button>
@@ -86,6 +90,18 @@ function NotebookDetail({ notebook }: { notebook: NotebookSummary }) {
         ) : (
           <Skeleton className="h-10 w-full" />
         )}
+      </SectionCard>
+
+      <SectionCard
+        className="min-w-0"
+        titleId="materials-title"
+        title="Materiais de estudo"
+        description="Resumos, guias e glossários gerados só com o que está nas suas fontes."
+      >
+        <StudyMaterials
+          notebookId={notebook.id}
+          hasReadySources={sources.sources.some((source) => source.status === 'ready')}
+        />
       </SectionCard>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
