@@ -5,6 +5,8 @@ import { AppError } from '../../utils/app-error.js';
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const TIMEOUT_MS = 90_000;
 const ATTEMPTS_PER_MODEL = 3;
+/** Total time budget for one call (all models and retries), so a request never hangs for minutes. */
+const DEADLINE_MS = 150_000;
 
 export interface ChatTurn {
   role: 'user' | 'model';
@@ -84,15 +86,18 @@ export async function generateJson(
   });
 
   let lastStatus = 0;
+  const startedAt = Date.now();
+  const remaining = () => DEADLINE_MS - (Date.now() - startedAt);
   for (const model of [...new Set(models)]) {
     for (let attempt = 1; attempt <= ATTEMPTS_PER_MODEL; attempt++) {
+      if (remaining() <= 0) throw unavailable();
       let response: Response;
       try {
         response = await fetchImpl(`${API_BASE}/models/${model}:generateContent`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
           body,
-          signal: AbortSignal.timeout(TIMEOUT_MS),
+          signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, Math.max(remaining(), 1000))),
         });
       } catch (error) {
         logger.warn({ model, errorName: (error as Error).name }, 'Gemini chat request failed');

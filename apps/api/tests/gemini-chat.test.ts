@@ -106,6 +106,25 @@ describe('generateJson', () => {
     );
   });
 
+  it('gives up once the total time budget is spent, even with retries left', async () => {
+    const { generateJson } = await load();
+    let clock = 0;
+    const now = vi.spyOn(Date, 'now').mockImplementation(() => clock);
+    const fetchImpl = vi.fn(async () => {
+      clock += 100_000; // each attempt "takes" 100 s
+      return status(503);
+    });
+
+    await expect(
+      generateJson(request, { fetchImpl, sleep, models: ['a', 'b'] }),
+    ).rejects.toMatchObject({
+      statusCode: 503,
+    });
+    // 6 attempts were allowed; the budget (150 s) stops it after 2.
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    now.mockRestore();
+  });
+
   it('fails fast without an API key', async () => {
     const { generateJson } = await load('');
     const fetchImpl = vi.fn();
