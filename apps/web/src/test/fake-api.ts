@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import type { NotebookDto } from '@/services/notebooks';
 import type { SourceDto } from '@/services/sources';
+import type { AttemptResult, QuestionDto, QuizSummaryDto } from '@/services/quizzes';
 import type { FlashcardDto, MaterialDto } from '@/services/study';
 import type { ConversationDto, MessageDto } from '@/services/tutor';
 
@@ -36,6 +37,8 @@ export function createFakeNotebooksApi(
   let messages: (MessageDto & { conversationId: string })[] = [];
   let materials: MaterialDto[] = [];
   let flashcards: FlashcardDto[] = [];
+  let quizzes: QuizSummaryDto[] = [];
+  let attempts: AttemptResult[] = [];
   let sequence = 0;
   const now = () => new Date(Date.UTC(2026, 11, 2, 12, 0, ++sequence)).toISOString();
 
@@ -239,6 +242,96 @@ export function createFakeNotebooksApi(
         : { ...card, ...body };
       flashcards = flashcards.map((c) => (c.id === cardId ? updated : c));
       return json(200, { data: updated });
+    }
+
+    const quizQuestions: QuestionDto[] = [1, 2].map((position) => ({
+      id: `q-${position}`,
+      position,
+      statement: `Questão ${position}?`,
+      options: ['Alfa', 'Beta', 'Gama', 'Delta'],
+      topic: 'Mitose',
+      difficulty: 'easy',
+      references: [
+        { sourceId: 'src-pdf', sourceTitle: 'Mitose.pdf', pageNumber: 2, slideNumber: null },
+      ],
+    }));
+
+    if (/\/quizzes$/.test(url.pathname) && method === 'GET') return json(200, { data: quizzes });
+    const notebookQuizzes = /\/notebooks\/([^/]+)\/quizzes$/.exec(url.pathname);
+    if (notebookQuizzes) {
+      const notebook = notebooks.find((nb) => nb.id === notebookQuizzes[1]);
+      if (!notebook) return notFound('Caderno');
+      if (/falha/i.test(body.topic ?? '')) {
+        return json(503, {
+          error: { code: 'SERVICE_UNAVAILABLE', message: 'A IA não conseguiu gerar o simulado.' },
+        });
+      }
+      const created: QuizSummaryDto = {
+        id: `quiz-${++sequence}`,
+        notebookId: notebook.id,
+        notebookTitle: notebook.title,
+        title: 'Simulado de mitose',
+        difficulty: body.difficulty,
+        questionCount: 2,
+        createdAt: now(),
+        attemptCount: 0,
+        bestScore: null,
+      };
+      quizzes = [created, ...quizzes];
+      return json(201, { data: created });
+    }
+    const quizAttempts = /\/quizzes\/([^/]+)\/attempts$/.exec(url.pathname);
+    if (quizAttempts) {
+      const quiz = quizzes.find((q) => q.id === quizAttempts[1]);
+      if (!quiz) return notFound('Simulado');
+      if (method === 'GET')
+        return json(200, { data: attempts.filter((a) => a.quizId === quiz.id) });
+      // The fake key: option 1 ("Beta") is always the right one.
+      const answers = quizQuestions.map((question) => {
+        const given = body.answers.find(
+          (a: { questionId: string }) => a.questionId === question.id,
+        );
+        const selectedOption = given?.selectedOption ?? null;
+        return {
+          questionId: question.id,
+          position: question.position,
+          statement: question.statement,
+          options: question.options,
+          selectedOption,
+          correctOption: 1,
+          isCorrect: selectedOption === 1,
+          explanation: 'Beta é a correta.',
+          topic: question.topic,
+          references: question.references,
+        };
+      });
+      const score = answers.filter((a) => a.isCorrect).length;
+      const attempt: AttemptResult = {
+        id: `att-${++sequence}`,
+        quizId: quiz.id,
+        score,
+        totalQuestions: 2,
+        percentage: (score / 2) * 100,
+        submittedAt: now(),
+        answers,
+      };
+      attempts = [attempt, ...attempts];
+      return json(201, { data: attempt });
+    }
+    const attemptItem = /\/attempts\/([^/]+)$/.exec(url.pathname);
+    if (attemptItem) {
+      const attempt = attempts.find((a) => a.id === attemptItem[1]);
+      return attempt ? json(200, { data: attempt }) : notFound('Tentativa');
+    }
+    const quizItem = /\/quizzes\/([^/]+)$/.exec(url.pathname);
+    if (quizItem) {
+      const quiz = quizzes.find((q) => q.id === quizItem[1]);
+      if (!quiz) return notFound('Simulado');
+      if (method === 'DELETE') {
+        quizzes = quizzes.filter((q) => q.id !== quiz.id);
+        return json(204, null);
+      }
+      return json(200, { data: { quiz, questions: quizQuestions } });
     }
 
     const search = /\/notebooks\/([^/]+)\/search$/.exec(url.pathname);

@@ -14,6 +14,7 @@ import { NotebookFlashcardsPage } from './pages/notebook-flashcards-page';
 import { NotebookPage } from './pages/notebook-page';
 import { NotFoundPage } from './pages/not-found-page';
 import { PerformancePage } from './pages/performance-page';
+import { QuizPage } from './pages/quiz-page';
 import { QuizzesPage } from './pages/quizzes-page';
 import { SettingsPage } from './pages/settings-page';
 import { TutorPage } from './pages/tutor-page';
@@ -41,6 +42,7 @@ export const routes: RouteObject[] = [
           { path: ROUTES.notebookFlashcards, Component: NotebookFlashcardsPage },
           { path: ROUTES.flashcards, Component: FlashcardsPage },
           { path: ROUTES.quizzes, Component: QuizzesPage },
+          { path: ROUTES.quiz, Component: QuizPage },
           { path: ROUTES.performance, Component: PerformancePage },
           { path: ROUTES.history, Component: HistoryPage },
           { path: ROUTES.settings, Component: SettingsPage },

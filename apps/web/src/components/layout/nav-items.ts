@@ -23,6 +23,7 @@ export const ROUTES = {
   notebookFlashcards: '/cadernos/:id/flashcards',
   flashcards: '/flashcards',
   quizzes: '/simulados',
+  quiz: '/simulados/:id',
   performance: '/desempenho',
   history: '/historico',
   settings: '/configuracoes',
@@ -33,6 +34,7 @@ export const ROUTES = {
 } as const;
 
 export const notebookPath = (id: string) => `/cadernos/${id}`;
+export const quizPath = (id: string) => `/simulados/${id}`;
 export const tutorPath = (id: string) => `/cadernos/${id}/tutor`;
 export const notebookFlashcardsPath = (id: string) => `/cadernos/${id}/flashcards`;
 
