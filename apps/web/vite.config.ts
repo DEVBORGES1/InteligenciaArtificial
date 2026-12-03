@@ -27,10 +27,10 @@ export default defineConfig(({ mode }) => {
           // and download in parallel.
           codeSplitting: {
             groups: [
-              { name: 'supabase', test: /node_modules[\/]@supabase/, priority: 30 },
+              { name: 'supabase', test: /node_modules[/\\]@supabase/, priority: 30 },
               {
                 name: 'react',
-                test: /node_modules[\/](react|react-dom|react-router|scheduler)[\/]/,
+                test: /node_modules[/\\](react|react-dom|react-router|scheduler)[/\\]/,
                 priority: 20,
               },
             ],
