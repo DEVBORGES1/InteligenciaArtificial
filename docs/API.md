@@ -58,12 +58,6 @@ Exemplo:
 }
 ```
 
-### Dashboard
-
-| Método | Rota         | Status                                                                       |
-| ------ | ------------ | ---------------------------------------------------------------------------- |
-| GET    | `/dashboard` | ⏳ S8 (por ora os indicadores são calculados no frontend a partir dos dados) |
-
 ### Cadernos
 
 | Método | Rota             | Status | Descrição                                   |
@@ -213,35 +207,55 @@ Regras do tutor:
 
 ### Materiais de estudo
 
-| Método | Rota                          | Status |
-| ------ | ----------------------------- | ------ |
-| POST   | `/notebooks/:id/summaries`    | ⏳ S6  |
-| POST   | `/notebooks/:id/study-guides` | ⏳ S6  |
+| Método | Rota                       | Status | Descrição                                                                                                                                   |
+| ------ | -------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/notebooks/:id/materials` | ✅ S6  | Materiais do caderno, mais recentes primeiro                                                                                                |
+| POST   | `/notebooks/:id/materials` | ✅ S6  | Gera (201): `{ "type": "summary" \| "topic_summary" \| "study_guide" \| "key_concepts" \| "glossary" \| "review", "topic"?, "sourceIds"? }` |
+| GET    | `/materials/:id`           | ✅ S6  | Detalhe                                                                                                                                     |
+| DELETE | `/materials/:id`           | ✅ S6  | Exclui (204)                                                                                                                                |
+
+Regras:
+
+- `topic` é obrigatório em `topic_summary` (busca semântica pelo tópico); os demais tipos usam uma **amostra distribuída** dos trechos de todo o caderno (ou das `sourceIds` escolhidas, que devem estar `ready`).
+- O conteúdo é `{ sections: [{ heading, text, references: [n] }], references: [{ index, sourceId, sourceTitle, pageNumber, slideNumber, quote }] }`. Os marcadores `[n]` do texto só existem se apontarem para um trecho realmente enviado ao modelo; um material sem nenhuma referência verificável não é salvo (503).
+- Limite compartilhado de gerações: 15 por usuário a cada 10 minutos (429).
 
 ### Flashcards
 
-| Método | Rota                                 | Status |
-| ------ | ------------------------------------ | ------ |
-| POST   | `/notebooks/:id/flashcards/generate` | ⏳ S6  |
-| GET    | `/notebooks/:id/flashcards`          | ⏳ S6  |
-| PATCH  | `/flashcards/:id`                    | ⏳ S6  |
-| DELETE | `/flashcards/:id`                    | ⏳ S6  |
+| Método | Rota                                 | Status | Descrição                                                             |
+| ------ | ------------------------------------ | ------ | --------------------------------------------------------------------- |
+| POST   | `/notebooks/:id/flashcards/generate` | ✅ S6  | `{ "count"?: 3–30 (10), "topic"?, "sourceIds"? }` (201, lista criada) |
+| GET    | `/notebooks/:id/flashcards`          | ✅ S6  | Cartões do caderno                                                    |
+| PATCH  | `/flashcards/:id`                    | ✅ S6  | Edita `front`, `back` e/ou `difficulty`                               |
+| POST   | `/flashcards/:id/review`             | ✅ S6  | Registra uma revisão; `{ "rating"?: "easy" \| "medium" \| "hard" }`   |
+| DELETE | `/flashcards/:id`                    | ✅ S6  | Exclui (204)                                                          |
+
+Cartões que o modelo não consegue ancorar em um trecho enviado, ou repetidos, são descartados; cada cartão guarda a origem (fonte e página/slide).
 
 ### Simulados
 
-| Método | Rota                              | Status                      |
-| ------ | --------------------------------- | --------------------------- |
-| POST   | `/notebooks/:id/quizzes/generate` | ⏳ S7                       |
-| GET    | `/notebooks/:id/quizzes`          | ⏳ S7                       |
-| GET    | `/quizzes/:id`                    | ⏳ S7 (sem gabarito)        |
-| POST   | `/quizzes/:id/attempts`           | ⏳ S7                       |
-| POST   | `/attempts/:id/submit`            | ⏳ S7 (correção no backend) |
-| GET    | `/attempts/:id/result`            | ⏳ S7                       |
+| Método | Rota                     | Status | Descrição                                                                                               |
+| ------ | ------------------------ | ------ | ------------------------------------------------------------------------------------------------------- |
+| POST   | `/notebooks/:id/quizzes` | ✅ S7  | Gera (201): `{ "count"?: 3–30 (10), "difficulty"?: easy\|medium\|hard\|mixed, "topic"?, "sourceIds"? }` |
+| GET    | `/quizzes`               | ✅ S7  | Simulados do usuário com `attemptCount` e `bestScore` (0–100)                                           |
+| GET    | `/quizzes/:id`           | ✅ S7  | `{ quiz, questions }` **sem gabarito**                                                                  |
+| DELETE | `/quizzes/:id`           | ✅ S7  | Exclui (204)                                                                                            |
+| POST   | `/quizzes/:id/attempts`  | ✅ S7  | Envia `{ "answers": [{ "questionId", "selectedOption": 0–3 \| null }] }`; **corrige no backend** (201)  |
+| GET    | `/quizzes/:id/attempts`  | ✅ S7  | Tentativas enviadas                                                                                     |
+| GET    | `/attempts/:id`          | ✅ S7  | Resultado com gabarito e explicações (só existe depois do envio)                                        |
 
-### Desempenho
+Regras:
 
-| Método | Rota                         | Status |
-| ------ | ---------------------------- | ------ |
-| GET    | `/analytics/overview`        | ⏳ S8  |
-| GET    | `/analytics/notebooks/:id`   | ⏳ S8  |
-| GET    | `/analytics/recommendations` | ⏳ S8  |
+- Questões inválidas (menos/mais de 4 alternativas, alternativas repetidas, gabarito fora de 0–3, sem trecho de origem) são descartadas; a ordem das alternativas é embaralhada no servidor.
+- Gabarito (`correct_option`) e explicação não são legíveis pelo papel `authenticated` (permissão por coluna). A API os lê com `service_role`, **sempre filtrando por `user_id`** e depois de confirmar com o token do usuário que o simulado é dele. Tentativas e respostas só são gravadas pela API.
+- O cliente nunca envia nota: campos extras (ex.: `score`) são rejeitados. Questão em branco conta como erro; questão de outro simulado ou repetida → 400.
+- Requer `SUPABASE_SERVICE_ROLE_KEY` no servidor (sem ela, o envio responde 503).
+
+### Dashboard e desempenho
+
+| Método | Rota         | Status | Descrição                                                                                                 |
+| ------ | ------------ | ------ | --------------------------------------------------------------------------------------------------------- |
+| GET    | `/dashboard` | ✅ S8  | `{ flashcardDecks, topics, evolution, activities, quizzes }` calculados a partir dos registros do usuário |
+
+- `topics`: acertos por assunto (campo `topic` da questão) e caderno; `evolution`: nota de cada simulado enviado em ordem cronológica (até 30); `activities`: feed recente (fontes, materiais, conversas, flashcards, simulados).
+- Os indicadores do frontend (simulados feitos, questões respondidas, taxa de acerto, recomendações) são derivados desses dados; nada é digitado à mão.

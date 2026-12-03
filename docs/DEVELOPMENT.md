@@ -2,23 +2,23 @@
 
 ## Sprint atual
 
-**Sprint 5 — Tutor de IA: CONCLUÍDO** (branch `feat/ai-tutor`, aguardando revisão). Para continuar em outra máquina, veja **[PROXIMOS-PASSOS.md](PROXIMOS-PASSOS.md)**.
+**Sprints 6 a 9 implementadas, Sprint 10 parcial** (branch `feat/security-and-ci`, aguardando revisão). Código e testes automatizados prontos; **falta a validação de ponta a ponta com o Gemini e o Supabase reais** (ver [RELATORIO.md](RELATORIO.md)). Guia do que fazer agora: **[PROXIMOS-PASSOS.md](PROXIMOS-PASSOS.md)**.
 
 ## Roadmap
 
-| Sprint | Tema                        | Meta            | Status    |
-| ------ | --------------------------- | --------------- | --------- |
-| 0      | Planejamento e preparação   | A               | CONCLUÍDO |
-| 1      | Design system e dashboard   | A               | CONCLUÍDO |
-| 2      | Supabase e autenticação     | A               | CONCLUÍDO |
-| 3      | Gerenciamento de documentos | A               | CONCLUÍDO |
-| 4      | Motor RAG                   | A               | CONCLUÍDO |
-| 5      | Tutor de IA                 | A               | CONCLUÍDO |
-| 6      | Materiais de aprendizagem   | A (parcial) / B | PENDENTE  |
-| 7      | Simulados inteligentes      | A (parcial) / B | PENDENTE  |
-| 8      | Desempenho e personalização | B               | PENDENTE  |
-| 9      | Testes e segurança          | B               | PENDENTE  |
-| 10     | Finalização e apresentação  | B               | PENDENTE  |
+| Sprint | Tema                        | Meta            | Status                                                        |
+| ------ | --------------------------- | --------------- | ------------------------------------------------------------- |
+| 0      | Planejamento e preparação   | A               | CONCLUÍDO                                                     |
+| 1      | Design system e dashboard   | A               | CONCLUÍDO                                                     |
+| 2      | Supabase e autenticação     | A               | CONCLUÍDO                                                     |
+| 3      | Gerenciamento de documentos | A               | CONCLUÍDO                                                     |
+| 4      | Motor RAG                   | A               | CONCLUÍDO                                                     |
+| 5      | Tutor de IA                 | A               | CONCLUÍDO                                                     |
+| 6      | Materiais de aprendizagem   | A (parcial) / B | CÓDIGO PRONTO (falta teste real)                              |
+| 7      | Simulados inteligentes      | A (parcial) / B | CÓDIGO PRONTO (falta teste real)                              |
+| 8      | Desempenho e personalização | B               | CÓDIGO PRONTO (falta teste real)                              |
+| 9      | Testes e segurança          | B               | CONCLUÍDO (CI, prazo de IA, auditoria)                        |
+| 10     | Finalização e apresentação  | B               | PARCIAL (deploy do frontend; falta SMTP, demo e apresentação) |
 
 ## Concluído
 
@@ -137,6 +137,39 @@ Web:
 
 Verificação de ponta a ponta no JVProject com o Gemini real: respostas corretas e citadas nos dois modos; histórico funcionando; fonte com instruções maliciosas não alterou a resposta; pergunta sem relação respondida em 1 s sem chamar o modelo; usuário B recebe 404 nas conversas de A; com o Gemini sobrecarregado (503 nos dois modelos) a API devolveu erro claro sem gravar nada. Latência observada: 30 s a quase 3 min por resposta (sobrecarga do provedor). No navegador (1440 px e 375 px): citações clicáveis, sem rolagem horizontal e sem erros no console.
 
+### Sprint 6 — Materiais de aprendizagem
+
+- `loadCoverage`: amostra distribuída dos trechos de **todas** as fontes prontas (até ~36 mil caracteres, 400 trechos lidos por fonte), para resumos que cobrem o caderno inteiro e não só o que "parece" com uma pergunta
+- Tipos: resumo geral, por tópico (busca semântica), guia de estudos, conceitos-chave, glossário e revisão final; saída em JSON validada com Zod; marcadores `[T#]` do modelo viram referências `[n]` verificadas (trecho realmente enviado) e material sem nenhuma referência verificável não é salvo
+- Flashcards: gerar (3–30, tópico opcional), listar, editar, excluir, revisar (autoavaliação fácil/médio/difícil e contagem); cartão sem trecho de origem ou repetido é descartado
+- Itens malformados do modelo são descartados um a um (não derrubam o lote)
+- Web: seção "Materiais de estudo" no caderno (gerar, ler com fonte clicável, excluir), página `/cadernos/:id/flashcards` (gerar, listar/editar/excluir, modo estudo com virar cartão) e `/flashcards` listando os cadernos
+
+### Sprint 7 — Simulados
+
+- Geração de 3–30 questões (dificuldade fácil/médio/difícil/misto, tópico opcional); questão só entra com 4 alternativas distintas, gabarito 0–3 e trecho de origem; alternativas embaralhadas no servidor (CSPRNG) e gabarito remapeado
+- **Correção no backend** (`gradeAttempt`): o gabarito vem do banco com `service_role` (filtrando por `user_id`, depois de confirmar a posse pelo token do usuário); o cliente não envia nota; em branco conta como erro; questão alheia ou repetida → 400
+- A leitura do simulado nunca devolve gabarito; o resultado (gabarito + explicação + fonte) só existe depois do envio; histórico de tentativas reabre o resultado
+- Web: `/simulados` (gerar + lista com tentativas e melhor nota) e `/simulados/:id` (responder, resultado com certo/errado, explicações, tentativas anteriores, excluir)
+
+### Sprint 8 — Desempenho
+
+- `GET /dashboard`: decks de flashcards, acerto por assunto, evolução das notas, feed de atividades e simulados — tudo derivado dos registros do usuário
+- Web: dashboard, histórico, desempenho e simulados usam dados reais; gráfico de evolução em SVG (sem biblioteca extra, com lista para leitores de tela); recomendações calculadas (assuntos < 70% com ao menos 2 respostas)
+
+### Sprint 9 — Testes e segurança
+
+- GitHub Actions (`.github/workflows/ci.yml`): `npm run check` e `npm audit --audit-level=high` em cada PR
+- Prazo total de 150 s por chamada ao Gemini (antes podia segurar a requisição por mais de 9 min)
+- Rate limit de gerações (15 por 10 min por usuário)
+- Auditoria do código e do banco: tipos conferidos contra o JVProject (colunas e permissões por coluna de `quiz_questions`), `npm audit` sem vulnerabilidades
+- Testes: 202 na API e 98 no web
+
+### Sprint 10 (parcial)
+
+- `apps/web/vercel.json`: rewrite de SPA para `index.html`, cabeçalhos de segurança e cache longo para `/assets`
+- Divisão de código por página e chunks separados de `react` e `supabase`
+
 ## Pendente (próximas sprints)
 
 - Resposta em streaming no tutor (hoje a resposta chega inteira; com o Gemini lento a espera é longa)
@@ -144,10 +177,10 @@ Verificação de ponta a ponta no JVProject com o Gemini real: respostas correta
 - Calibrar `RAG_MIN_SIMILARITY` com materiais reais (amostra atual é pequena)
 - PDFs escaneados (sem texto) não são suportados: exigiriam OCR
 - Fila em memória assume uma única instância da API (ver ARCHITECTURE §5)
-- `GET /dashboard` agregado no backend — Sprint 8 (hoje os indicadores são derivados no frontend)
 - Perfil editável (nome/avatar) — ainda não há tela; o nome vem do cadastro
-- Gráfico de evolução de desempenho (Recharts) — Sprint 8, quando houver histórico de tentativas
-- CI (GitHub Actions executando `npm run check`) — sugerido, ainda não configurado
+- Validação de ponta a ponta das Sprints 6 a 8 com Gemini e Supabase reais (ver PROXIMOS-PASSOS.md)
+- Gerações (resumo, flashcards, simulado) seguram a requisição até ~2,5 min; mover para fila/streaming se isso incomodar
+- Sprint 10: SMTP próprio, dados de demonstração, deploy da API, roteiro de apresentação
 
 ## Problemas conhecidos
 
@@ -157,19 +190,19 @@ Verificação de ponta a ponta no JVProject com o Gemini real: respostas correta
 - **Histórico de migrations:** as 6 primeiras foram aplicadas pelo SQL Editor e não aparecem no histórico do Supabase; a partir de `20261202183046` elas são aplicadas como migrations registradas, com o mesmo nome de arquivo.
 - **Node 22.19+:** exigido pelas dependências atuais (`engines` no `package.json`).
 - **E-mails do Supabase:** o SMTP padrão do Supabase tem limite baixo de envios por hora (confirmação e redefinição de senha). Para uso real, configurar um SMTP próprio no painel.
-- **Bundle do frontend:** o build avisa que o chunk principal passou de 500 kB (supabase-js). Dividir rotas com `lazy` quando houver mais páginas.
-- **Hospedagem do frontend:** por ser SPA com rotas no cliente, o servidor de produção precisa redirecionar rotas desconhecidas para `index.html` (configurar na Sprint 10).
+- **Bundle do frontend:** páginas divididas por rota; o chunk `react` (react-dom + router) tem ~520 kB (161 kB gzip) e o `supabase` ~220 kB.
+- **Gabarito editável pelo dono:** o papel `authenticated` tem UPDATE em `quiz_questions.correct_option` (só nas próprias linhas). Não vaza dados entre usuários; se quiser impedir a adulteração do próprio gabarito, revogue UPDATE nessa coluna (migration).
+- **Hospedagem do frontend:** por ser SPA com rotas no cliente, o servidor de produção precisa redirecionar rotas desconhecidas para `index.html` (já há `apps/web/vercel.json`; para outro host, replicar o rewrite).
 - **Autor dos commits:** no ambiente de desenvolvimento em nuvem, o Git está configurado com um autor genérico. Ajustar `git config user.name/user.email` antes de publicar, se necessário.
 
 ## Próximas tarefas
 
 Passo a passo completo em **[PROXIMOS-PASSOS.md](PROXIMOS-PASSOS.md)**. Resumo:
 
-1. Revogar a chave do Gemini que foi colada no chat e usar uma nova no `.env`
-2. Apagar os usuários de teste `e2e-a@docsense.test` e `e2e-b@docsense.test`
-3. No painel do Supabase (Authentication → URL Configuration): `Site URL` = `http://localhost:5173` e incluir `http://localhost:5173/**` em Redirect URLs
-4. Abrir o PR `feat/ai-tutor` → `main`, tornar a `main` a branch padrão e apagar as branches antigas
-5. Sprint 6 — Materiais de aprendizagem
+1. Preencher o `.env` (Supabase, Gemini e `SUPABASE_SERVICE_ROLE_KEY`) e revogar a chave do Gemini colada no chat
+2. Abrir o PR `feat/security-and-ci` → `main` (contém as Sprints 6 a 9)
+3. Rodar o roteiro manual de validação das Sprints 6 a 8 e corrigir o que aparecer
+4. Sprint 10: SMTP próprio, deploy, dados de demonstração e apresentação
 
 ## Como executar
 

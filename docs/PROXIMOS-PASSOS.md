@@ -1,93 +1,70 @@
-# Próximos passos — como continuar em casa
+# Próximos passos — guia para continuar
 
-Estado em 02/12/2026: Sprints 0 a 5 implementadas. A branch mais recente é **`feat/ai-tutor`**, que contém todas as anteriores (`feat/rag-engine` → `feat/document-management` → `main`).
+Estado em 03/12/2026: Sprints 0 a 9 implementadas e Sprint 10 parcial. A branch mais recente é **`feat/security-and-ci`**, que contém todas as anteriores (`feat/study-materials` → `feat/quizzes` → `feat/performance` → `feat/security-and-ci`, a partir da `main`). O que foi feito na madrugada de 03/12 está em [RELATORIO.md](RELATORIO.md).
+
+> **Importante:** as Sprints 6, 7 e 8 foram escritas e testadas com **mocks** (202 testes na API e 98 no web passam), porque o `.env` da máquina onde foram feitas estava sem credenciais. Nunca rodaram contra o Gemini e o Supabase reais. Faça o passo 4 antes de considerar essas sprints prontas.
 
 ## 1. Preparar a máquina
 
-1. Node.js **22.19 ou mais novo** (`node -v`). Com nvm: `nvm install 22 && nvm use`.
-2. Baixar a branch mais recente:
+```bash
+git fetch origin && git checkout feat/security-and-ci && git pull
+npm install
+```
 
-   ```bash
-   git clone https://github.com/DEVBORGES1/InteligenciaArtificial.git
-   cd InteligenciaArtificial
-   git checkout feat/ai-tutor
-   npm install
-   ```
-
-   Se já tiver o repositório: `git fetch origin && git checkout feat/ai-tutor && git pull && npm install`.
-
-3. Conferir o autor dos commits nesta máquina (sem coautoria de IA):
-
-   ```bash
-   git config user.name "João Vitor"
-   git config user.email "170222043+DEVBORGES1@users.noreply.github.com"
-   ```
+Node 22.19+ (`node -v`). Commits sem coautoria de IA: confira `git config user.name` / `user.email`.
 
 ## 2. Configurar o `.env`
 
-Copie o exemplo e preencha. O arquivo `.env` **nunca** vai para o Git (já está no `.gitignore`).
+`cp .env.example .env` (o `.env` nunca vai para o Git) e preencha:
 
-```bash
-cp .env.example .env
-```
+| Variável                    | Valor                                                                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`              | `https://jplkljqsuwoobkkozwzt.supabase.co`                                                                                                            |
+| `VITE_SUPABASE_URL`         | o mesmo valor                                                                                                                                         |
+| `VITE_SUPABASE_ANON_KEY`    | chave **publishable** (Supabase → Project Settings → API Keys)                                                                                        |
+| `SUPABASE_SERVICE_ROLE_KEY` | chave **secret** do mesmo painel. **Nova obrigação da Sprint 7**: sem ela, enviar um simulado responde 503. Só no backend, nunca com prefixo `VITE_`. |
+| `GEMINI_API_KEY`            | chave **nova** de https://aistudio.google.com/apikey (revogue a que foi colada no chat)                                                               |
 
-| Variável                 | Valor                                                                       |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `SUPABASE_URL`           | `https://jplkljqsuwoobkkozwzt.supabase.co`                                  |
-| `VITE_SUPABASE_URL`      | o mesmo valor acima                                                         |
-| `VITE_SUPABASE_ANON_KEY` | chave **publishable** do JVProject (Supabase → Project Settings → API Keys) |
-| `GEMINI_API_KEY`         | uma chave **nova** do https://aistudio.google.com/apikey (ver item 3)       |
+## 3. Segurança pendente (fazer primeiro)
 
-As demais variáveis podem ficar com os valores do exemplo. `SUPABASE_SERVICE_ROLE_KEY` não é usada.
+1. Revogar a chave do Gemini colada no chat e usar outra só no `.env`.
+2. Apagar os usuários de teste `e2e-a@docsense.test` e `e2e-b@docsense.test` (Supabase → Authentication → Users) e conferir o bucket `sources`.
+3. Supabase → Authentication → URL Configuration: `Site URL` = `http://localhost:5173` e `http://localhost:5173/**` em Redirect URLs.
+4. Opcional: impedir que o usuário altere o gabarito do próprio simulado — nova migration `revoke update (correct_option, explanation) on public.quiz_questions from authenticated;`.
 
-## 3. Tarefas de segurança pendentes (fazer primeiro)
+## 4. Validar as Sprints 6 a 8 de ponta a ponta (a parte mais importante)
 
-1. **Revogar a chave do Gemini que foi colada no chat** em https://aistudio.google.com/apikey e gerar outra só para o seu `.env`.
-2. **Apagar os usuários de teste** `e2e-a@docsense.test` e `e2e-b@docsense.test` no Supabase (Authentication → Users), ou no SQL Editor:
+`npm run dev` (API :3333, web :5173). Com 1 caderno e 1 PDF já "Pronta" (as fontes antigas sem índice precisam de **Reprocessar**):
 
-   ```sql
-   delete from auth.users where email in ('e2e-a@docsense.test', 'e2e-b@docsense.test');
-   ```
+1. **Materiais:** no caderno, gerar _Resumo geral_, _Glossário_ e _Resumo por tópico_ (com um tópico que exista no PDF e outro que não exista). Conferir: texto em português, marcadores `[n]` clicáveis mostrando o trecho certo, tópico inexistente dá mensagem clara. Gerações levam de ~20 s a 2,5 min.
+2. **Flashcards:** `/cadernos/:id/flashcards` → gerar 10; ver origem (fonte e página); editar; estudar (virar, avaliar); excluir. Conferir que não há cartões repetidos ou sem sentido.
+3. **Simulado:** `/simulados` → gerar 5 questões; abrir; responder; enviar. Conferir: nota correta, gabarito e explicação só aparecem depois do envio, a posição da alternativa correta varia, o histórico reabre o resultado. No DevTools, a resposta de `GET /quizzes/:id` **não** pode conter `correct`/`explanation`.
+4. **Isolamento:** com um segundo usuário, `GET /quizzes/:id` e `GET /attempts/:id` de outro devem dar 404.
+5. **Desempenho:** depois de 2 simulados, `/desempenho` mostra o gráfico de evolução, os assuntos e as recomendações; `/historico` e o dashboard mostram as atividades.
+6. **Erros:** com `GEMINI_API_KEY` vazia, as gerações devem responder 503 com mensagem amigável (nada de stack ou texto do provedor).
 
-   Os cadernos, fontes, conversas e arquivos deles são apagados em cascata, mas confira o bucket `sources` no Storage.
-
-3. **Supabase → Authentication → URL Configuration:** `Site URL` = `http://localhost:5173` e, em Redirect URLs, `http://localhost:5173/**`. Sem isso os links de confirmação de cadastro e de redefinição de senha não voltam para o app.
-
-## 4. Rodar e testar
-
-```bash
-npm run dev      # API em http://localhost:3333 e web em http://localhost:5173
-npm run check    # formatação, lint, tipos, testes (API e web) e build — rode antes de cada commit
-```
-
-Roteiro manual rápido:
-
-1. Criar conta (o Supabase envia o e-mail de confirmação; o SMTP padrão tem limite baixo por hora).
-2. Criar um caderno e enviar um PDF, DOCX, PPTX, TXT ou Markdown; aguardar "Pronta".
-3. **Importar uma página da web** pelo link — isso não pôde ser testado de ponta a ponta no ambiente em nuvem (sem DNS externo); vale testar em casa com um artigo qualquer.
-4. Usar "Buscar nos materiais" e depois "Abrir tutor" (modos Chat e Professor). As respostas do tutor podem levar de 30 s a 2 min quando o Gemini está sobrecarregado.
-5. Fontes enviadas antes da Sprint 4 aparecem com "Sem índice de busca": clicar em Reprocessar.
+Se algo falhar, os pontos mais prováveis são: (a) a qualidade/formato do JSON do modelo (`apps/api/src/prompts/study.ts` e `quiz.ts`), (b) o embed `quizzes(...quiz_attempts...)`/`quiz_answers(quiz_questions(...))` do PostgREST (`quizzes.repository.ts`, `analytics.repository.ts`), (c) o orçamento de caracteres da cobertura (`COVERAGE_CHAR_BUDGET`).
 
 ## 5. Organizar o GitHub
 
-1. Abrir **um** Pull Request de `feat/ai-tutor` para `main` (ele já inclui as Sprints 4 e 5): https://github.com/DEVBORGES1/InteligenciaArtificial/compare/main...feat/ai-tutor
-2. Depois do merge, em **Settings → General → Default branch**, trocar para `main`.
-3. Apagar as branches antigas já contidas na `main`: `chore/project-setup`, `feat/supabase-schema`, `feat/auth-and-notebooks`, `feat/dashboard-design-system`, `feat/document-management`, `feat/rag-engine` e, após o merge, `feat/ai-tutor`.
-4. Novas sprints: criar a branch a partir da `main` atualizada (`git checkout main && git pull && git checkout -b feat/<nome>`), commits no padrão Conventional Commits.
+1. Abrir **um** PR `feat/security-and-ci` → `main` (inclui as Sprints 6 a 9; o CI do GitHub Actions roda `npm run check`).
+2. Depois do merge: apagar as branches antigas (`feat/study-materials`, `feat/quizzes`, `feat/performance`, `feat/security-and-ci` e as anteriores já contidas na `main`).
+3. Novas sprints: `git checkout main && git pull && git checkout -b feat/<nome>`; commits no padrão Conventional Commits.
 
-## 6. O que vem depois (roadmap)
+## 6. Roadmap restante
 
-| Sprint | Tema                       | Ponto de partida no código                                                                                                                                        |
-| ------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 6      | Materiais de aprendizagem  | Resumos, guias e flashcards gerados com `generateJson` (`services/ai/gemini-chat.ts`) sobre `retrieveChunks`; tabelas `study_materials` e `flashcards` já existem |
-| 7      | Simulados                  | Tabelas `quizzes`, `quiz_questions` (gabarito oculto ao usuário), `quiz_attempts`, `quiz_answers` (gravadas pela API); correção sempre no backend                 |
-| 8      | Desempenho                 | Indicadores a partir das tentativas; `GET /dashboard` agregado; gráfico de evolução                                                                               |
-| 9      | Testes e segurança         | CI com GitHub Actions rodando `npm run check`; revisão de segurança; testes de carga leves                                                                        |
-| 10     | Finalização e apresentação | Deploy (SPA redirecionando rotas para `index.html`), SMTP próprio no Supabase, dados de demonstração                                                              |
+| Item                      | O que fazer                                                                                                                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Validação das Sprints 6–8 | Passo 4 deste guia.                                                                                                                                                                                                           |
+| Sprint 10 — SMTP          | Configurar SMTP próprio no Supabase (o padrão limita e-mails por hora).                                                                                                                                                       |
+| Sprint 10 — Deploy        | Frontend: `apps/web` na Vercel (já há `vercel.json` com rewrite de SPA); defina `VITE_API_URL` apontando para a API. API: hospedar o Express (Node 22) com as variáveis do `.env` e `CORS_ORIGINS` com o domínio do frontend. |
+| Sprint 10 — Demonstração  | Roteiro do PRD §8: criar caderno → PDF → perguntar ao tutor → resumo → flashcards/simulado. Preparar 2–3 materiais bons e ensaiar.                                                                                            |
+| Gerações lentas           | Se os ~2,5 min incomodarem: transformar a geração em job assíncrono (status `pending → ready`) ou streaming.                                                                                                                  |
+| Melhorias opcionais       | Perfil editável, repetição espaçada nos flashcards, filtro de fontes na geração (a API já aceita `sourceIds`), exportar resumo/simulado em PDF.                                                                               |
 
 ## 7. Pontos de atenção
 
-- **Gemini instável:** `gemini-3.8-flash` respondeu 503 (sobrecarga) com frequência; o tutor cai para `gemini-3.6-flash`. Se a sua chave tiver cota em outros modelos, ajuste `GEMINI_CHAT_MODEL` / `GEMINI_CHAT_FALLBACK_MODEL`. Para listar os modelos da sua chave: `curl -H "x-goog-api-key: $GEMINI_API_KEY" https://generativelanguage.googleapis.com/v1beta/models`.
-- **Similaridade mínima da busca:** `RAG_MIN_SIMILARITY=0.6` foi calibrado com poucos textos; ajuste com materiais reais se a busca trouxer pouco ou muito.
-- **Migrations:** as 6 primeiras foram aplicadas pelo SQL Editor; a partir de `20261202183046` elas aparecem no histórico do Supabase. Novas migrations: arquivo em `supabase/migrations/` com o mesmo nome da versão aplicada.
-- **Fila de processamento em memória:** uma única instância da API; se o servidor reiniciar no meio, a fonte fica "Falhou" e basta reprocessar.
+- **Gemini instável:** `gemini-3.8-flash` respondeu 503 com frequência; há reserva `gemini-3.6-flash`. Cada chamada tem prazo total de 150 s.
+- **Similaridade mínima da busca:** `RAG_MIN_SIMILARITY=0.6` foi calibrado com poucos textos; ajuste com materiais reais.
+- **Migrations:** novas migrations vão em `supabase/migrations/` com o mesmo nome da versão aplicada. Esta madrugada **não** foi aplicada nenhuma migration no banco.
+- **Fila de processamento em memória:** uma única instância da API.
