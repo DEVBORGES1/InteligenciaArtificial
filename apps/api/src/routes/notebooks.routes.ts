@@ -21,6 +21,7 @@ import {
   listFlashcards,
   listMaterials,
 } from '../controllers/study.controller.js';
+import { generateQuiz } from '../controllers/quizzes.controller.js';
 import { createConversation, listConversations } from '../controllers/tutor.controller.js';
 
 /** Montado em /notebooks. Todas as rotas exigem usuário autenticado. */
@@ -44,3 +45,4 @@ notebooksRoutes.get('/:id/materials', listMaterials);
 notebooksRoutes.post('/:id/materials', generationLimiter, generateMaterial);
 notebooksRoutes.get('/:id/flashcards', listFlashcards);
 notebooksRoutes.post('/:id/flashcards/generate', generationLimiter, generateFlashcards);
+notebooksRoutes.post('/:id/quizzes', generationLimiter, generateQuiz);

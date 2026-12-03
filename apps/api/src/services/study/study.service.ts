@@ -45,18 +45,15 @@ const materialAnswerSchema = z.object({
     .max(40),
 });
 
-const flashcardAnswerSchema = z.object({
-  cards: z
-    .array(
-      z.object({
-        front: z.string().trim().min(1),
-        back: z.string().trim().min(1),
-        difficulty: z.enum(['easy', 'medium', 'hard']).catch('medium'),
-        citations: z.array(z.string()).max(20).default([]),
-      }),
-    )
-    .max(40),
+const cardSchema = z.object({
+  front: z.string().trim().min(1),
+  back: z.string().trim().min(1),
+  difficulty: z.enum(['easy', 'medium', 'hard']).catch('medium'),
+  citations: z.array(z.string()).max(20).default([]),
 });
+
+// Cards are validated one by one: a malformed card is dropped, not the whole batch.
+const flashcardAnswerSchema = z.object({ cards: z.array(z.unknown()).max(40) });
 
 const invalidAnswer = () =>
   new AppError(503, 'SERVICE_UNAVAILABLE', 'A IA não conseguiu gerar o material. Tente novamente.');
@@ -194,7 +191,10 @@ export const studyService = {
     const byLabel = new Map(chunks.map((chunk, index) => [chunkLabel(index), chunk]));
     const seen = new Set<string>();
     const rows = [];
-    for (const card of parsed.cards) {
+    for (const raw of parsed.cards) {
+      const checked = cardSchema.safeParse(raw);
+      if (!checked.success) continue;
+      const card = checked.data;
       const key = card.front.toLowerCase();
       if (seen.has(key)) continue;
       const references: CardReference[] = [];
