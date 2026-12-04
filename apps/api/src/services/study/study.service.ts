@@ -15,6 +15,7 @@ import {
   type Difficulty,
   type FlashcardDto,
   type MaterialDto,
+  type MaterialSummaryDto,
 } from '../../repositories/study.repository.js';
 import { notebooksRepository } from '../../repositories/notebooks.repository.js';
 import { AppError } from '../../utils/app-error.js';
@@ -82,6 +83,15 @@ export const studyService = {
   async listMaterials(ctx: StudyContext, notebookId: string) {
     await requireNotebook(ctx.db, notebookId);
     return studyRepository.listMaterials(ctx.db, notebookId);
+  },
+
+  /** Materials of all notebooks, without their content (open one with getMaterial). */
+  async listAllMaterials(ctx: StudyContext): Promise<MaterialSummaryDto[]> {
+    const materials = await studyRepository.listAllMaterials(ctx.db, ctx.userId);
+    return materials.map(({ content, ...rest }) => ({
+      ...rest,
+      sectionCount: content.sections.length,
+    }));
   },
 
   async getMaterial(ctx: StudyContext, id: string): Promise<MaterialDto> {

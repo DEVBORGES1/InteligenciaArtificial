@@ -26,6 +26,7 @@ vi.mock('../src/repositories/notebooks.repository.js', () => ({
 vi.mock('../src/repositories/sources.repository.js', () => ({
   sourcesRepository: {
     listByNotebook: vi.fn(),
+    listAll: vi.fn(),
     findById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -334,6 +335,20 @@ describe('sources API', () => {
       expect(res.status).toBe(400);
     });
 
+    it.each(['https://www.youtube.com/watch?v=abc', 'https://youtu.be/abc', 'https://vimeo.com/1'])(
+      'explains that video pages are not supported yet (%s)',
+      async (url) => {
+        const res = await request(app)
+          .post(`/api/v1/notebooks/${NB}/sources/url`)
+          .set(auth)
+          .send({ url });
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.message).toMatch(/Vídeos ainda não são suportados/);
+        expect(repo.create).not.toHaveBeenCalled();
+      },
+    );
+
     it('accepts a public URL and queues it', async () => {
       const res = await request(app)
         .post(`/api/v1/notebooks/${NB}/sources/url`)
@@ -427,5 +442,19 @@ describe('sources API', () => {
       const res = await request(app).get(`/api/v1/sources/${SRC}`).set(auth);
       expect(res.status).toBe(404);
     });
+  });
+});
+
+describe('GET /sources', () => {
+  it('requires authentication', async () => {
+    expect((await request(createApp()).get('/api/v1/sources')).status).toBe(401);
+  });
+
+  it('lists the sources of every notebook of the signed-in user', async () => {
+    repo.listAll.mockResolvedValue([source({ status: 'ready' })]);
+    const response = await request(createApp()).get('/api/v1/sources').set(auth);
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(repo.listAll).toHaveBeenCalledWith({ fake: 'db' }, 'user-1');
   });
 });

@@ -4,8 +4,10 @@ import type {
   ActivityItem,
   EvolutionPoint,
   FlashcardDeckSummary,
+  NotebookPerformance,
   NotebookSummary,
   QuizSummary,
+  RecentStudy,
   SourceType,
   StudyStats,
   TopicPerformance,
@@ -13,62 +15,85 @@ import type {
 } from '@/types/domain';
 
 export interface WorkspaceRecords {
+  aggregatesLoaded: boolean;
   notebooks: NotebookSummary[];
   activities: ActivityItem[];
   flashcardDecks: FlashcardDeckSummary[];
   quizzes: QuizSummary[];
   topics: TopicPerformance[];
+  notebookPerformance: NotebookPerformance[];
   evolution: EvolutionPoint[];
+  recent: RecentStudy;
 }
 
 export const EMPTY_RECORDS: WorkspaceRecords = {
+  aggregatesLoaded: false,
   notebooks: [],
   activities: [],
   flashcardDecks: [],
   quizzes: [],
   topics: [],
+  notebookPerformance: [],
   evolution: [],
+  recent: { conversation: null, material: null },
 };
 
 const SOURCE_TYPES = new Set<string>(['pdf', 'docx', 'pptx', 'txt', 'md', 'url']);
-const isSourceType = (value: string): value is SourceType => SOURCE_TYPES.has(value);
+export const isSourceType = (value: string): value is SourceType => SOURCE_TYPES.has(value);
+
+const byNewest = (a: { occurredAt: string }, b: { occurredAt: string }) =>
+  b.occurredAt.localeCompare(a.occurredAt);
+
+/** API notebook → view model (unknown source types are dropped). */
+export function toNotebookSummary(notebook: NotebookDto): NotebookSummary {
+  return {
+    id: notebook.id,
+    title: notebook.title,
+    description: notebook.description,
+    sourceCount: notebook.sourceCount,
+    sourceTypes: notebook.sourceTypes.filter(isSourceType),
+    cover: notebook.cover,
+    createdAt: notebook.createdAt,
+    updatedAt: notebook.updatedAt,
+  };
+}
 
 /**
- * Real workspace from the API. Until sources, flashcards and quizzes exist
- * (Sprints 3+), the only activity derived from real data is notebook creation.
+ * Real workspace from the notebooks list alone. Until `GET /dashboard`
+ * answers, the only activity derived from it is notebook creation.
  */
 export function recordsFromNotebooks(notebooks: NotebookDto[]): WorkspaceRecords {
   return {
     ...EMPTY_RECORDS,
-    notebooks: notebooks.map((notebook) => ({
-      id: notebook.id,
-      title: notebook.title,
-      description: notebook.description,
-      sourceCount: notebook.sourceCount,
-      sourceTypes: notebook.sourceTypes.filter(isSourceType),
-      updatedAt: notebook.updatedAt,
-    })),
+    notebooks: notebooks.map(toNotebookSummary),
     activities: notebooks
-      .map((notebook) => ({
-        id: `notebook-created-${notebook.id}`,
-        kind: 'notebook_created' as const,
-        title: 'Caderno criado',
+      .map((notebook): ActivityItem => ({
+        id: `notebook-${notebook.id}`,
+        kind: 'notebook_created',
+        title: `Caderno criado: ${notebook.title}`,
+        notebookId: notebook.id,
         notebookTitle: notebook.title,
         occurredAt: notebook.createdAt,
+        target: { type: 'notebook', id: notebook.id },
+        result: null,
       }))
-      .toSorted((a, b) => b.occurredAt.localeCompare(a.occurredAt)),
+      .toSorted(byNewest),
   };
 }
 
 /** Indicators are always derived from records — never typed in by hand. */
 export function computeStats(records: WorkspaceRecords): StudyStats {
-  const answered = records.topics.reduce((sum, topic) => sum + topic.answered, 0);
-  const correct = records.topics.reduce((sum, topic) => sum + topic.correct, 0);
+  // Every answer counts towards accuracy; topics only cover answers with a topic.
+  const perNotebook = records.notebookPerformance.length > 0;
+  const source = perNotebook ? records.notebookPerformance : records.topics;
+  const answered = source.reduce((sum, item) => sum + item.answered, 0);
+  const correct = source.reduce((sum, item) => sum + item.correct, 0);
 
   return {
     notebooks: records.notebooks.length,
     sources: records.notebooks.reduce((sum, notebook) => sum + notebook.sourceCount, 0),
     flashcards: records.flashcardDecks.reduce((sum, deck) => sum + deck.cardCount, 0),
+    dueFlashcards: records.flashcardDecks.reduce((sum, deck) => sum + deck.dueCount, 0),
     quizzesTaken: records.quizzes.reduce((sum, quiz) => sum + quiz.attemptCount, 0),
     questionsAnswered: answered,
     accuracy: answered === 0 ? null : correct / answered,
@@ -79,12 +104,23 @@ export function buildWorkspace(records: WorkspaceRecords, isDemo: boolean): Work
   return { ...records, isDemo, stats: computeStats(records) };
 }
 
+export const ratio = (item: { answered: number; correct: number }) =>
+  item.answered === 0 ? 0 : item.correct / item.answered;
+
 /** Topics sorted by lowest accuracy first (only topics with answers). */
 export function topicsNeedingReview(topics: TopicPerformance[], limit = 5): TopicPerformance[] {
   return topics
     .filter((topic) => topic.answered > 0)
-    .toSorted((a, b) => a.correct / a.answered - b.correct / b.answered)
+    .toSorted((a, b) => ratio(a) - ratio(b))
     .slice(0, limit);
+}
+
+/** Topics answered below the 70% target. */
+export const WEAK_THRESHOLD = 0.7;
+export function weakTopics(topics: TopicPerformance[]): TopicPerformance[] {
+  return topicsNeedingReview(topics, Number.POSITIVE_INFINITY).filter(
+    (topic) => ratio(topic) < WEAK_THRESHOLD,
+  );
 }
 
 export function filterNotebooks(notebooks: NotebookSummary[], query: string): NotebookSummary[] {
@@ -95,7 +131,13 @@ export function filterNotebooks(notebooks: NotebookSummary[], query: string): No
   );
 }
 
-function normalize(text: string): string {
+/** Case- and accent-insensitive "contains". */
+export function matches(text: string, query: string): boolean {
+  const needle = normalize(query);
+  return !needle || normalize(text).includes(needle);
+}
+
+export function normalize(text: string): string {
   return text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -107,10 +149,12 @@ function normalize(text: string): string {
 export function mergeDashboard(base: WorkspaceRecords, dashboard: DashboardDto): WorkspaceRecords {
   return {
     ...base,
+    aggregatesLoaded: true,
     flashcardDecks: dashboard.flashcardDecks,
     quizzes: dashboard.quizzes.map((quiz) => ({
       id: quiz.id,
       title: quiz.title,
+      notebookId: quiz.notebookId,
       notebookTitle: quiz.notebookTitle,
       questionCount: quiz.questionCount,
       difficulty: quiz.difficulty,
@@ -119,9 +163,10 @@ export function mergeDashboard(base: WorkspaceRecords, dashboard: DashboardDto):
       createdAt: quiz.createdAt,
     })),
     topics: dashboard.topics,
+    notebookPerformance: dashboard.notebookPerformance,
     evolution: dashboard.evolution,
-    activities: [...base.activities, ...dashboard.activities].toSorted((a, b) =>
-      b.occurredAt.localeCompare(a.occurredAt),
-    ),
+    // The API already includes "notebook created" events.
+    activities: dashboard.activities.toSorted(byNewest),
+    recent: dashboard.recent,
   };
 }

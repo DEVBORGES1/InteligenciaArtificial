@@ -13,6 +13,7 @@ const NOTEBOOK: NotebookDto = {
   description: 'Células e organelas',
   sourceCount: 1,
   sourceTypes: ['pdf'],
+  cover: null,
   lastActivityAt: '2026-12-01T10:00:00.000Z',
   createdAt: '2026-12-01T10:00:00.000Z',
   updatedAt: '2026-12-01T10:00:00.000Z',
@@ -45,12 +46,20 @@ function setup(sources: SourceDto[] = []) {
 const file = (name: string, content = 'conteúdo', type = 'text/plain') =>
   new File([content], name, { type });
 
+async function openAddDialog(user: ReturnType<typeof userEvent.setup>) {
+  const panel = await screen.findByRole('region', { name: 'Fontes do caderno' });
+  await within(panel).findByText('Nenhuma fonte neste caderno ainda.');
+  await user.click(within(panel).getByRole('button', { name: 'Adicionar' }));
+  return screen.getByRole('dialog', { name: 'Adicionar material' });
+}
+
 describe('notebook page', () => {
   it('opens from the notebook card', async () => {
     vi.stubGlobal('fetch', createFakeNotebooksApi([NOTEBOOK]).fetchMock);
-    const { user, router } = renderApp({ path: '/materiais' });
+    const { user, router } = renderApp({ path: '/biblioteca' });
 
-    await user.click(await screen.findByRole('link', { name: 'Citologia' }));
+    const card = await screen.findByRole('article', { name: 'Citologia' });
+    await user.click(within(card).getByRole('link', { name: 'Citologia' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Citologia' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/cadernos/nb-1');
@@ -64,19 +73,24 @@ describe('notebook page', () => {
     ).toBeInTheDocument();
   });
 
-  it('uploads files and shows them until processing finishes', async () => {
+  it('uploads files from the sources panel and shows them until processing finishes', async () => {
     const { user, api } = setup();
-    await screen.findByText('Nenhuma fonte neste caderno');
+    const dialog = await openAddDialog(user);
+    expect(within(dialog).getByRole('radio', { name: 'Citologia' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
 
-    await user.upload(screen.getByLabelText('Selecionar arquivos'), [
+    await user.upload(within(dialog).getByLabelText('Selecionar arquivos'), [
       file('Mitose.pdf', '%PDF-1', 'application/pdf'),
       file('notas.txt'),
     ]);
 
-    const list = await screen.findByRole('list', { name: 'Envios' });
+    const list = await within(dialog).findByRole('list', { name: 'Envios' });
     await waitFor(() => expect(within(list).getAllByText('Enviado — processando')).toHaveLength(2));
     expect(api.sources.map((source) => source.title)).toEqual(['notas.txt', 'Mitose.pdf']);
 
+    await user.click(within(dialog).getByRole('button', { name: 'Concluir' }));
     const row = await screen.findByRole('listitem', { name: 'Mitose.pdf' });
     // The next poll (every 2.5 s) shows the finished job.
     await waitFor(() => expect(within(row).getByText('Pronta')).toBeInTheDocument(), {
@@ -86,12 +100,12 @@ describe('notebook page', () => {
 
   it('sends the file straight to storage before registering it', async () => {
     const { user, api } = setup();
-    await screen.findByText('Nenhuma fonte neste caderno');
+    const dialog = await openAddDialog(user);
     const pdf = file('aula.pdf', '%PDF-1', 'application/pdf');
 
-    await user.upload(screen.getByLabelText('Selecionar arquivos'), pdf);
+    await user.upload(within(dialog).getByLabelText('Selecionar arquivos'), pdf);
 
-    await screen.findByRole('listitem', { name: 'aula.pdf' });
+    await within(dialog).findByText('Enviado — processando');
     const id = api.sources[0]!.id;
     expect(uploadSourceFile).toHaveBeenCalledWith(
       `user-1/nb-1/${id}/file.pdf`,
@@ -102,59 +116,67 @@ describe('notebook page', () => {
 
   it('shows an error when the storage upload fails', async () => {
     const { user, api } = setup();
-    await screen.findByText('Nenhuma fonte neste caderno');
+    const dialog = await openAddDialog(user);
     vi.mocked(uploadSourceFile).mockRejectedValueOnce(new Error('storage down'));
 
     await user.upload(
-      screen.getByLabelText('Selecionar arquivos'),
+      within(dialog).getByLabelText('Selecionar arquivos'),
       file('aula.pdf', '%PDF-1', 'application/pdf'),
     );
 
-    expect(await screen.findByText('Não foi possível enviar o arquivo.')).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText('Não foi possível enviar o arquivo.'),
+    ).toBeInTheDocument();
     expect(api.sources).toHaveLength(0);
   });
 
   it('rejects unsupported files before uploading', async () => {
     const { api } = setup();
-    await screen.findByText('Nenhuma fonte neste caderno');
     // Like a drag and drop, which ignores the input's `accept` filter.
     const user = userEvent.setup({ applyAccept: false });
+    const dialog = await openAddDialog(user);
 
     await user.upload(
-      screen.getByLabelText('Selecionar arquivos'),
+      within(dialog).getByLabelText('Selecionar arquivos'),
       file('foto.png', 'x', 'image/png'),
     );
 
     expect(
-      await screen.findByText('Formato não suportado. Envie PDF, DOCX, PPTX, TXT ou Markdown.'),
+      await within(dialog).findByText(
+        'Formato não suportado. Envie PDF, DOCX, PPTX, TXT ou Markdown.',
+      ),
     ).toBeInTheDocument();
     expect(api.sources).toHaveLength(0);
   });
 
   it('imports a web page', async () => {
     const { user, api } = setup();
-    await screen.findByText('Nenhuma fonte neste caderno');
+    const dialog = await openAddDialog(user);
 
+    await user.click(within(dialog).getByRole('button', { name: 'Link da web' }));
     await user.type(
-      screen.getByLabelText('Ou importe uma página da web'),
+      within(dialog).getByLabelText('Endereço da página'),
       'https://exemplo.com/artigo',
     );
-    await user.click(screen.getByRole('button', { name: 'Importar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Adicionar fonte' }));
 
+    expect(await within(dialog).findByText(/Página adicionada/)).toBeInTheDocument();
+    expect(api.sources[0]).toMatchObject({ type: 'url' });
     expect(
       await screen.findByRole('listitem', { name: 'https://exemplo.com/artigo' }),
     ).toBeInTheDocument();
-    expect(api.sources[0]).toMatchObject({ type: 'url' });
   });
 
   it('validates the URL scheme', async () => {
-    const { user } = setup();
-    await screen.findByText('Nenhuma fonte neste caderno');
+    const { user, api } = setup();
+    const dialog = await openAddDialog(user);
 
-    await user.type(screen.getByLabelText('Ou importe uma página da web'), 'exemplo.com');
-    await user.click(screen.getByRole('button', { name: 'Importar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Link da web' }));
+    await user.type(within(dialog).getByLabelText('Endereço da página'), 'exemplo.com');
+    await user.click(within(dialog).getByRole('button', { name: 'Adicionar fonte' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('http:// ou https://');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('http:// ou https://');
+    expect(api.sources).toHaveLength(0);
   });
 
   it('shows why a source failed and reprocesses it', async () => {
@@ -182,11 +204,11 @@ describe('notebook page', () => {
     await user.click(within(rename).getByRole('button', { name: 'Salvar' }));
     const renamed = await screen.findByRole('listitem', { name: 'Capítulo 1' });
 
-    await user.click(within(renamed).getByRole('button', { name: 'Excluir Capítulo 1' }));
+    await user.click(within(renamed).getByRole('button', { name: 'Remover Capítulo 1' }));
     const confirm = screen.getByRole('dialog', { name: 'Excluir fonte?' });
     await user.click(within(confirm).getByRole('button', { name: 'Excluir fonte' }));
 
-    expect(await screen.findByText('Nenhuma fonte neste caderno')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhuma fonte neste caderno ainda.')).toBeInTheDocument();
     expect(api.sources).toHaveLength(0);
   });
 
@@ -194,11 +216,11 @@ describe('notebook page', () => {
     const { user, router } = setup();
     await screen.findByRole('heading', { level: 1, name: 'Citologia' });
 
-    await user.click(screen.getByRole('button', { name: 'Excluir' }));
+    await user.click(screen.getByRole('button', { name: 'Excluir caderno' }));
     const confirm = screen.getByRole('dialog', { name: 'Excluir caderno?' });
     await user.click(within(confirm).getByRole('button', { name: 'Excluir caderno' }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/materiais'));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/biblioteca'));
   });
 });
 
@@ -206,12 +228,15 @@ describe('add material dialog', () => {
   it('uploads to the chosen notebook', async () => {
     const api = createFakeNotebooksApi([NOTEBOOK]);
     vi.stubGlobal('fetch', api.fetchMock);
-    const { user } = renderApp({ path: '/materiais' });
+    const { user } = renderApp({ path: '/biblioteca' });
     await screen.findByRole('article', { name: 'Citologia' });
 
     await user.click(screen.getAllByRole('button', { name: 'Adicionar material' })[0]!);
     const dialog = screen.getByRole('dialog', { name: 'Adicionar material' });
-    expect(within(dialog).getByLabelText('Caderno')).toHaveValue('nb-1');
+    expect(within(dialog).getByRole('radio', { name: 'Citologia' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
     await user.upload(
       within(dialog).getByLabelText('Selecionar arquivos'),
       file('aula.md', '# Aula'),

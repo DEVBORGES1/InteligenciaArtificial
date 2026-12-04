@@ -34,6 +34,7 @@ vi.mock('../src/repositories/notebooks.repository.js', () => ({
 vi.mock('../src/repositories/study.repository.js', () => ({
   studyRepository: {
     listMaterials: vi.fn(),
+    listAllMaterials: vi.fn(),
     findMaterial: vi.fn(),
     createMaterial: vi.fn(),
     removeMaterial: vi.fn(),
@@ -73,6 +74,7 @@ const CARD: FlashcardDto = {
   references: [],
   reviewCount: 0,
   lastReviewedAt: null,
+  nextReviewAt: null,
   createdAt: '2026-12-03T12:00:00.000Z',
 };
 
@@ -327,5 +329,47 @@ describe('stripPassageMarkers', () => {
   it('removes [T#] markers and the space before them', () => {
     expect(stripPassageMarkers('Ocorre nos cloroplastos. [T1]')).toBe('Ocorre nos cloroplastos.');
     expect(stripPassageMarkers('Fixa CO2 [T2][T3] no estroma')).toBe('Fixa CO2 no estroma');
+  });
+});
+
+describe('GET /materials', () => {
+  it('lists materials of every notebook without their content', async () => {
+    repo.listAllMaterials.mockResolvedValue([
+      {
+        id: ID,
+        notebookId: NB,
+        type: 'summary',
+        title: 'Resumo geral',
+        content: { sections: [{ heading: 'A', text: 'B [1]', references: [1] }], references: [] },
+        sourceIds: [SRC],
+        createdAt: '2026-12-03T12:00:00.000Z',
+      },
+    ]);
+    const response = await request(createApp()).get('/api/v1/materials').set(auth);
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([
+      {
+        id: ID,
+        notebookId: NB,
+        type: 'summary',
+        title: 'Resumo geral',
+        sourceIds: [SRC],
+        createdAt: '2026-12-03T12:00:00.000Z',
+        sectionCount: 1,
+      },
+    ]);
+    expect(repo.listAllMaterials).toHaveBeenCalledWith({ fake: 'db' }, 'user-1');
+  });
+});
+
+describe('review schedule', () => {
+  it('is due when never reviewed and after the interval of the last rating', async () => {
+    const { isDue, nextReviewAt } = await import('../src/services/flashcards/schedule.js');
+    const now = new Date('2026-12-10T00:00:00Z');
+    expect(isDue({ reviewCount: 0, lastReviewedAt: null, difficulty: 'easy' }, now)).toBe(true);
+    const easy = { reviewCount: 1, lastReviewedAt: '2026-12-05T00:00:00Z', difficulty: 'easy' };
+    expect(nextReviewAt(easy)).toBe('2026-12-12T00:00:00.000Z');
+    expect(isDue(easy, now)).toBe(false);
+    expect(isDue({ ...easy, difficulty: 'hard' }, now)).toBe(true);
   });
 });

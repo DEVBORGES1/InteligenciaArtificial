@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { use, useEffect, useMemo } from 'react';
+import { DashboardContext } from '@/contexts/dashboard-context';
 import { createDemoRecords } from '@/lib/demo-data';
 import { buildWorkspace, mergeDashboard, recordsFromNotebooks } from '@/lib/workspace';
-import { dashboardApi, type DashboardDto } from '@/services/dashboard';
 import type { WorkspaceView } from '@/types/domain';
 import { useDemoMode } from './use-demo-mode';
 import { useNotebooks } from './use-notebooks';
@@ -13,27 +13,20 @@ const noop = () => {};
  * - Demo mode ON: fictitious records, flagged with `isDemo: true`.
  * - Demo mode OFF: the signed-in user's real records — notebooks from the
  *   notebooks context plus flashcards, quizzes, topics and activity from
- *   `GET /dashboard`, loaded when the page opens. If that request fails the
- *   page still shows the notebooks (the extra data is simply empty).
+ *   `GET /dashboard`. With `refresh` (the default) the aggregates are fetched
+ *   again when the page opens. If that request fails the page still shows the
+ *   notebooks (the extra data is simply empty).
  */
-export function useWorkspaceData({ aggregates = true } = {}): WorkspaceView {
+export function useWorkspaceData({ refresh = true } = {}): WorkspaceView {
   const { enabled } = useDemoMode();
   const { status, notebooks, errorMessage, reload } = useNotebooks();
-  const [dashboard, setDashboard] = useState<DashboardDto | null>(null);
+  const dashboard = use(DashboardContext);
+  const refreshAggregates = dashboard?.refresh;
+  const data = dashboard?.data ?? null;
 
   useEffect(() => {
-    if (enabled || !aggregates) return;
-    let active = true;
-    dashboardApi
-      .get()
-      .then((data) => active && setDashboard(data))
-      .catch(() => {
-        // Aggregates are optional: keep what is already shown.
-      });
-    return () => {
-      active = false;
-    };
-  }, [enabled, aggregates]);
+    if (refresh && !enabled) refreshAggregates?.();
+  }, [refresh, enabled, refreshAggregates]);
 
   return useMemo(() => {
     if (enabled) {
@@ -46,10 +39,15 @@ export function useWorkspaceData({ aggregates = true } = {}): WorkspaceView {
     }
     const base = recordsFromNotebooks(notebooks);
     return {
-      ...buildWorkspace(dashboard ? mergeDashboard(base, dashboard) : base, false),
+      ...buildWorkspace(data ? mergeDashboard(base, data) : base, false),
       status,
       errorMessage,
       reload,
     };
-  }, [enabled, notebooks, dashboard, status, errorMessage, reload]);
+  }, [enabled, notebooks, data, status, errorMessage, reload]);
+}
+
+/** Asks the shared aggregates to refresh (e.g. after generating flashcards). */
+export function useRefreshAggregates(): () => void {
+  return use(DashboardContext)?.refresh ?? noop;
 }

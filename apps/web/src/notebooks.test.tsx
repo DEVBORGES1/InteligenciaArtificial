@@ -10,6 +10,7 @@ const NOTEBOOK: NotebookDto = {
   description: 'Mitose e meiose',
   sourceCount: 0,
   sourceTypes: [],
+  cover: null,
   lastActivityAt: '2026-12-01T10:00:00.000Z',
   createdAt: '2026-12-01T10:00:00.000Z',
   updatedAt: '2026-12-01T10:00:00.000Z',
@@ -24,7 +25,7 @@ function withApi(initial: NotebookDto[] = []) {
 describe('notebooks', () => {
   it('creates a notebook and sends the user token to the API', async () => {
     const api = withApi();
-    const { user } = renderApp({ path: '/materiais' });
+    const { user } = renderApp({ path: '/biblioteca' });
 
     await user.click(await screen.findByRole('button', { name: 'Novo caderno' }));
     const dialog = screen.getByRole('dialog', { name: 'Novo caderno' });
@@ -41,7 +42,7 @@ describe('notebooks', () => {
 
   it('requires a title', async () => {
     const api = withApi();
-    const { user } = renderApp({ path: '/materiais' });
+    const { user } = renderApp({ path: '/biblioteca' });
 
     await user.click(await screen.findByRole('button', { name: 'Novo caderno' }));
     const dialog = screen.getByRole('dialog', { name: 'Novo caderno' });
@@ -53,7 +54,7 @@ describe('notebooks', () => {
 
   it('edits a notebook', async () => {
     withApi([NOTEBOOK]);
-    const { user } = renderApp({ path: '/materiais' });
+    const { user } = renderApp({ path: '/biblioteca' });
 
     await user.click(await screen.findByRole('button', { name: 'Editar Biologia celular' }));
     const dialog = screen.getByRole('dialog', { name: 'Editar caderno' });
@@ -61,7 +62,7 @@ describe('notebooks', () => {
     expect(title).toHaveValue('Biologia celular');
     await user.clear(title);
     await user.type(title, 'Biologia');
-    await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar alterações' }));
 
     expect(await screen.findByRole('article', { name: 'Biologia' })).toBeInTheDocument();
     expect(screen.queryByRole('article', { name: 'Biologia celular' })).not.toBeInTheDocument();
@@ -69,19 +70,21 @@ describe('notebooks', () => {
 
   it('deletes a notebook after confirmation', async () => {
     const api = withApi([NOTEBOOK]);
-    const { user } = renderApp({ path: '/materiais' });
+    const { user } = renderApp({ path: '/biblioteca' });
 
     await user.click(await screen.findByRole('button', { name: 'Excluir Biologia celular' }));
     const dialog = screen.getByRole('dialog', { name: 'Excluir caderno?' });
     await user.click(within(dialog).getByRole('button', { name: 'Excluir caderno' }));
 
-    expect(await screen.findByText('Sua biblioteca está vazia')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Seu primeiro caderno começa com um material'),
+    ).toBeInTheDocument();
     expect(api.notebooks).toHaveLength(0);
   });
 
   it('shows the API error inside the dialog and keeps it open', async () => {
     const api = withApi([NOTEBOOK]);
-    const { user } = renderApp({ path: '/materiais' });
+    const { user } = renderApp({ path: '/biblioteca' });
     await screen.findByRole('article', { name: 'Biologia celular' });
     // The next request (the DELETE) fails.
     api.fetchMock.mockResolvedValueOnce(
@@ -101,9 +104,17 @@ describe('notebooks', () => {
   });
 
   it('offers a retry when the notebooks cannot be loaded', async () => {
-    const api = withApi([NOTEBOOK]);
-    api.fetchMock.mockRejectedValueOnce(new TypeError('offline'));
-    const { user } = renderApp({ path: '/materiais' });
+    const api = createFakeNotebooksApi([NOTEBOOK]);
+    let failed = false;
+    // Only the first notebooks request fails (other requests run in parallel).
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!failed && /\/notebooks$/.test(new URL(String(input), 'http://localhost').pathname)) {
+        failed = true;
+        return Promise.reject(new TypeError('offline'));
+      }
+      return api.fetchMock(input, init);
+    });
+    const { user } = renderApp({ path: '/biblioteca' });
 
     expect(await screen.findByText('Não foi possível carregar seus cadernos')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
@@ -115,15 +126,18 @@ describe('notebooks', () => {
     withApi([NOTEBOOK]);
     renderApp();
 
-    expect(await screen.findByRole('article', { name: 'Biologia celular' })).toBeInTheDocument();
+    const recent = await screen.findByRole('region', { name: /Cadernos recentes/ });
+    expect(await within(recent).findByText('Biologia celular')).toBeInTheDocument();
     const activity = screen.getByRole('region', { name: /Atividades recentes/ });
-    expect(within(activity).getByText('Caderno criado')).toBeInTheDocument();
+    expect(
+      await within(activity).findByRole('link', { name: /Caderno criado: Biologia celular/ }),
+    ).toHaveAttribute('href', '/cadernos/nb-existing');
     expect(screen.queryByText('Demo')).not.toBeInTheDocument();
   });
 
   it('does not offer edit/delete on demo data, nor create while demo mode is on', async () => {
     const api = withApi();
-    const { user } = renderApp({ path: '/materiais', demo: true });
+    const { user } = renderApp({ path: '/biblioteca', demo: true });
 
     await screen.findByRole('article', { name: 'Estruturas de Dados' });
     expect(screen.queryByRole('button', { name: /^Editar / })).not.toBeInTheDocument();

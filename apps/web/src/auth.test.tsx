@@ -17,9 +17,7 @@ describe('route protection', () => {
   it('sends signed-in users away from the login page', async () => {
     const { router } = renderApp({ path: '/entrar' });
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Boas-vindas ao DOCSENSE AI' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /, Ana\.$/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
 
@@ -86,7 +84,7 @@ describe('sign-up', () => {
     await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
     await user.type(screen.getByLabelText('Senha'), 'curta');
     await user.type(screen.getByLabelText('Confirmar senha'), 'outra');
-    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+    await user.click(screen.getByRole('button', { name: 'Criar conta grátis' }));
 
     expect(screen.getByText('A senha deve ter ao menos 8 caracteres.')).toBeInTheDocument();
     expect(screen.getByText('As senhas não conferem.')).toBeInTheDocument();
@@ -101,7 +99,7 @@ describe('sign-up', () => {
     await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
     await user.type(screen.getByLabelText('Senha'), 'senhaForte1');
     await user.type(screen.getByLabelText('Confirmar senha'), 'senhaForte1');
-    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+    await user.click(screen.getByRole('button', { name: 'Criar conta grátis' }));
 
     expect(await screen.findByText('Confirme seu e-mail')).toBeInTheDocument();
     expect(auth.signUp).toHaveBeenCalledWith({
@@ -158,6 +156,11 @@ describe('signed-in shell', () => {
 
   it('greets the user by name', async () => {
     renderApp();
-    expect(await screen.findByText(/, Ana!/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /^(Bom dia|Boa tarde|Boa noite), Ana\.$/,
+      }),
+    ).toBeInTheDocument();
   });
 });

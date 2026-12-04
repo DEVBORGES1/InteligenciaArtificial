@@ -1,40 +1,71 @@
 @import 'tailwindcss';
 
 /*
- * DOCSENSE AI — design tokens.
- * Palette from the product spec; extra steps (hover, subtle, status) derived from it.
- * Usage: bg-surface, bg-sidebar, bg-card, border-border, text-fg, text-muted, bg-primary…
+ * DOCSENSE AI — design tokens (redesign 12/2026).
+ * Single source for every color, font, radius and motion used by the app.
+ * Usage: bg-app, bg-surface, bg-sidebar, bg-card, bg-inset, border-border, text-fg, text-muted…
  */
 @theme {
-  --color-surface: #101010;
+  /* Layers, from the outer frame to raised controls. */
+  --color-app: #0b0b0b;
+  --color-surface: #111111;
+  --color-panel: #131313;
+  --color-inset: #151515;
   --color-sidebar: #171717;
-  --color-card: #202020;
-  --color-card-hover: #262626;
-  --color-elevated: #2a2a2a;
-  --color-border: #303030;
-  --color-border-strong: #3f3f3f;
+  --color-card: #171717;
+  --color-card-hover: #1b1b1b;
+  --color-raised: #1c1c1c;
+  --color-raised-hover: #242424;
+  --color-elevated: #202020;
+  --color-modal: #191919;
+  --color-toast: #1e1e1e;
 
-  --color-primary: #ad1700;
-  --color-primary-light: #e04435;
+  /* Borders. */
+  --color-divider: #1f1f1f;
+  --color-line: #232323;
+  --color-border: #282828;
+  --color-border-input: #2a2a2a;
+  --color-border-strong: #303030;
+  --color-border-hover: #3a3a3a;
+
+  /* Brand. */
+  --color-primary: #e53925;
+  --color-primary-hover: #ef4a35;
+  --color-primary-light: #ff7a66;
+  --color-primary-strong: #ff6b57;
   --color-primary-subtle: #2a1512;
+  --color-primary-deep: #8f1d12;
 
+  /* Text. */
   --color-fg: #f5f5f5;
-  --color-muted: #a1a1aa;
-  --color-subtle: #71717a;
+  --color-soft: #d4d4d4;
+  --color-dim: #bdbdbd;
+  --color-muted: #929292;
+  --color-subtle: #8a8a8a;
+  --color-faint: #6f6f6f;
+  --color-icon: #7c7c7c;
 
-  /* Status colors: reserved for state, always paired with an icon or label. */
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
-  --color-danger: #e04435;
+  /* Status colors: always paired with an icon or a label. */
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-danger: #ff6b57;
   --color-info: #60a5fa;
+  --color-demo: #e9b55f;
 
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   --radius-card: 1rem;
+  --radius-control: 0.625rem;
 
-  --animate-fade-in: fade-in 220ms ease-out both;
-  --animate-slide-up: slide-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-shimmer: shimmer 1.6s linear infinite;
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-fade-in: fade-in 200ms ease-out both;
+  --animate-slide-up: slide-up 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-pop: pop 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-dot: dot 1.2s infinite;
+  --animate-bar: bar 1.3s ease-in-out infinite;
 
   @keyframes fade-in {
     from {
@@ -48,20 +79,60 @@
   @keyframes slide-up {
     from {
       opacity: 0;
-      transform: translateY(6px);
+      transform: translateY(8px);
     }
     to {
       opacity: 1;
-      transform: translateY(0);
+      transform: none;
+    }
+  }
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
 
   @keyframes shimmer {
     from {
-      background-position: -200% 0;
+      background-position: 200% 0;
     }
     to {
-      background-position: 200% 0;
+      background-position: -200% 0;
+    }
+  }
+
+  @keyframes dot {
+    0%,
+    80%,
+    100% {
+      opacity: 0.25;
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes slide-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes bar {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
     }
   }
 }
@@ -72,7 +143,8 @@
   }
 
   body {
-    @apply bg-surface text-fg font-sans antialiased;
+    @apply bg-app text-fg font-sans antialiased;
+    font-size: 14px;
   }
 
   ::selection {
@@ -83,9 +155,50 @@
     @apply outline-2 outline-offset-2 outline-primary-light;
   }
 
+  input::placeholder,
+  textarea::placeholder {
+    @apply text-faint;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #2a2a2a;
+    border-radius: 10px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
   dialog::backdrop {
-    background: rgb(0 0 0 / 0.65);
-    backdrop-filter: blur(2px);
+    background: rgb(0 0 0 / 0.62);
+    backdrop-filter: blur(3px);
+  }
+}
+
+@layer utilities {
+  /* Small uppercase monospace label used above sections ("CONTINUAR ESTUDANDO"). */
+  .eyebrow {
+    @apply font-mono text-[10.5px] font-medium tracking-[0.09em] text-subtle uppercase;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  .backface-hidden {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
   }
 }
 

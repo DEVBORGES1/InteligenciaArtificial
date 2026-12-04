@@ -1,28 +1,35 @@
 import { Link } from 'react-router';
+import { cn } from '@/lib/cn';
 
-export function BrandMark({ className = 'size-8' }: { className?: string }) {
+export function BrandMark({ className = 'size-7' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <rect width="32" height="32" rx="8" fill="#1f1f1f" />
+    <svg viewBox="0 0 32 32" className={cn('shrink-0', className)} aria-hidden>
+      <rect width="32" height="32" rx="8" fill="#222222" />
       <path
         d="M9 7h7.5a9 9 0 0 1 0 18H9z"
         fill="none"
-        stroke="#E04435"
+        stroke="#E53925"
         strokeWidth="3"
         strokeLinejoin="round"
       />
-      <circle cx="16" cy="16" r="2.5" fill="#AD1700" />
+      <circle cx="16" cy="16" r="2.5" fill="#8F1D12" />
     </svg>
   );
 }
 
-export function Brand() {
+export function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2.5 rounded-lg" aria-label="DOCSENSE AI — início">
+    <Link
+      to="/"
+      className="flex min-w-0 items-center gap-2.5 rounded-lg"
+      aria-label="DOCSENSE AI — início"
+    >
       <BrandMark />
-      <span className="text-[15px] font-bold tracking-tight">
-        DOCSENSE <span className="text-primary-light">AI</span>
-      </span>
+      {!compact && (
+        <span className="text-sm font-semibold tracking-[-0.01em] whitespace-nowrap">
+          DOCSENSE <span className="text-primary">AI</span>
+        </span>
+      )}
     </Link>
   );
 }

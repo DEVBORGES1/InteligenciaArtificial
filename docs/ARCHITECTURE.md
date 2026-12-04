@@ -90,21 +90,25 @@ src/
 
 - `services/api.ts`: cliente HTTP único que interpreta o envelope `{ data } / { error }` e lança `ApiError`.
 - `lib/env.ts`: apenas configuração pública (`VITE_*`).
-- Tailwind CSS 4 com tokens da identidade visual em `index.css` (`@theme`); fonte Inter servida localmente (`@fontsource-variable/inter`).
+- Tailwind CSS 4 com tokens da identidade visual em `index.css` (`@theme`); fontes Geist e Geist Mono servidas localmente (`@fontsource-variable/geist`, `@fontsource-variable/geist-mono`).
 - Alias `@/` → `src/`.
 
 ### Rotas
 
-| Rota             | Página                                           |
-| ---------------- | ------------------------------------------------ |
-| `/`              | Dashboard                                        |
-| `/materiais`     | Meus materiais (aceita `?q=` da pesquisa global) |
-| `/flashcards`    | Flashcards                                       |
-| `/simulados`     | Simulados                                        |
-| `/desempenho`    | Desempenho                                       |
-| `/historico`     | Histórico                                        |
-| `/configuracoes` | Configurações                                    |
-| `*`              | 404                                              |
+| Rota             | Página                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| `/`              | Dashboard (continuar estudando, progresso, cadernos e atividades recentes)                    |
+| `/biblioteca`    | Biblioteca: abas Cadernos / Todas as fontes / Materiais recentes (`?aba=`, `?q=`)             |
+| `/cadernos/:id`  | Ambiente de estudo: fontes, tutor (`?c=` conversa) e ferramentas                              |
+| `/resumos`       | Resumos e guias (`?m=` abre o leitor)                                                         |
+| `/flashcards`    | Baralhos por caderno, revisão espaçada e lista editável (`?caderno=`)                         |
+| `/simulados`     | Simulados e últimas tentativas; `/simulados/:id` realiza e mostra o resultado (`?tentativa=`) |
+| `/desempenho`    | Meu desempenho                                                                                |
+| `/historico`     | Histórico com filtros, busca e agrupamento por período                                        |
+| `/configuracoes` | Perfil, Preferências, Conta e segurança, Estado do sistema (`?aba=`)                          |
+| `*`              | 404                                                                                           |
+
+Endereços antigos continuam funcionando por redirecionamento: `/materiais` → `/biblioteca`, `/cadernos/:id/tutor` → `/cadernos/:id`, `/cadernos/:id/flashcards` → `/flashcards?caderno=:id`.
 
 ### Dados reais × dados demonstrativos
 
@@ -116,16 +120,17 @@ Todas as páginas leem dados por um único ponto: `useWorkspaceData()`.
 
 ### Design system
 
-| Token                               | Valor                 | Uso                                 |
-| ----------------------------------- | --------------------- | ----------------------------------- |
-| `surface`                           | `#101010`             | Fundo principal                     |
-| `sidebar`                           | `#171717`             | Sidebar, diálogos                   |
-| `card`                              | `#202020`             | Cards                               |
-| `border`                            | `#303030`             | Bordas                              |
-| `primary`                           | `#AD1700`             | Ações principais                    |
-| `primary-light`                     | `#E04435`             | Destaques, foco, ícones             |
-| `fg` / `muted`                      | `#F5F5F5` / `#A1A1AA` | Texto principal / secundário        |
-| `success` `warning` `danger` `info` | —                     | Estados; sempre com ícone ou rótulo |
+Tokens em `apps/web/src/index.css` (`@theme`), seguindo o mockup aprovado. Componentes compartilhados em `components/ui` (botões, chips, abas, controle segmentado, diálogo e confirmação, tiles de caderno, status de fonte, medidores, estatísticas, toasts, skeletons, estados vazios).
+
+| Token                               | Valor                             | Uso                                 |
+| ----------------------------------- | --------------------------------- | ----------------------------------- |
+| `app` / `surface` / `panel`         | `#0B0B0B` / `#111111` / `#131313` | Fundo, área principal, painéis      |
+| `card` / `raised` / `modal`         | `#171717` / `#1C1C1C` / `#191919` | Cards, elementos elevados, diálogos |
+| `border` / `border-strong`          | `#282828` / `#303030`             | Bordas                              |
+| `primary` / `primary-light`         | `#E53925` / `#FF7A66`             | Ações principais / destaques        |
+| `fg` / `muted` / `subtle`           | `#F5F5F5` / `#929292` / `#8A8A8A` | Texto                               |
+| `success` `warning` `danger` `info` | —                                 | Estados; sempre com ícone ou rótulo |
+| `font-sans` / `font-mono`           | Geist / Geist Mono                | Texto / rótulos e números           |
 
 Animações sutis (`fade-in`, `slide-up`, `shimmer` dos skeletons) respeitam `prefers-reduced-motion`.
 

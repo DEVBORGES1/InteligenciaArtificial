@@ -11,9 +11,11 @@ const message = (error: unknown, fallback: string) =>
 
 /**
  * Sources of one notebook. While any source is pending or processing, the list
- * is refreshed every few seconds until processing ends.
+ * is refreshed every few seconds until processing ends. A change of `revision`
+ * (e.g. the notebook's source count, after a source is added elsewhere) refetches
+ * the list in the background.
  */
-export function useSources(notebookId: string) {
+export function useSources(notebookId: string, revision = '') {
   const { refresh: refreshNotebooks } = useNotebooks();
   const [sources, setSources] = useState<SourceDto[]>([]);
   const [status, setStatus] = useState<LoadStatus>('loading');
@@ -38,7 +40,7 @@ export function useSources(notebookId: string) {
     return () => {
       active = false;
     };
-  }, [notebookId, reloadKey]);
+  }, [notebookId, reloadKey, revision]);
 
   const hasActive = sources.some(isInProgress);
   useEffect(() => {

@@ -4,6 +4,14 @@
 
 **Sprints 6 a 9 implementadas, Sprint 10 parcial** (branch `feat/security-and-ci`, aguardando revisão). Código e testes automatizados prontos; **falta a validação de ponta a ponta com o Gemini e o Supabase reais** (ver [RELATORIO.md](RELATORIO.md)). Guia do que fazer agora: **[PROXIMOS-PASSOS.md](PROXIMOS-PASSOS.md)**.
 
+## Redesign da plataforma de estudo (dezembro/2026)
+
+Branch `feat/redesign-study-platform`, a partir do mockup aprovado. Auditoria e resultado em [AUDITORIA-REDESIGN.md](AUDITORIA-REDESIGN.md).
+
+- API (aditiva, sem migration): `GET /sources`, `GET /materials`, agenda de revisão dos flashcards (`nextReviewAt`), dashboard com alvos navegáveis, desempenho por caderno e pendências por baralho; links de vídeo recusados com mensagem clara.
+- Web: novo design system (Geist, tokens do mockup) aplicado a todas as páginas; caderno virou ambiente de estudo (fontes + tutor + ferramentas); novas páginas Biblioteca e Resumos e guias; flashcards com virada 3D e atalhos; simulados com uma questão por vez e comparação com a tentativa anterior; configurações em abas com redefinição de senha.
+- Qualidade: `npm run check` verde; verificação visual em 1440/1024/768/390 px.
+
 ## Roadmap
 
 | Sprint | Tema                        | Meta            | Status                                                        |
@@ -171,6 +179,13 @@ Verificação de ponta a ponta no JVProject com o Gemini real: respostas correta
 - `apps/web/vercel.json`: rewrite de SPA para `index.html`, cabeçalhos de segurança e cache longo para `/assets`
 - Divisão de código por página e chunks separados de `react` e `supabase`
 
+### Capas personalizadas para cadernos
+
+- Migration `20261204163914_notebook_covers.sql`: colunas de capa em `notebooks` (predefinida ou caminhos no Storage, posição X/Y), restrições de consistência e de pasta do dono, bucket público `notebook-covers` (5 MB, JPEG/PNG/WEBP) e políticas de Storage restritas ao prefixo do usuário. Aplicada no JVProject como migration registrada (bucket, colunas, restrições e políticas conferidos no banco).
+- API: envio direto em três passos, capa predefinida, posição, remoção e importação de URL (`/covers/import`, com proteção SSRF). Conteúdo conferido por assinatura e dimensões (`utils/image-type.ts`); arquivos antigos e de envios com falha são apagados (`services/notebooks/cover.service.ts`). Excluir o caderno apaga a pasta de capas dele.
+- Web: capa nos cards da biblioteca (com placeholder quando não há), banner no caderno, diálogo "Alterar capa" (galeria, envio, link, remover com confirmação), ajuste de enquadramento por arraste, setas ou controles deslizantes, capa já na criação do caderno. Versões reduzidas WEBP geradas no navegador; atualização otimista com reversão em caso de erro.
+- Verificado no navegador (desktop, tablet e celular) com API e Storage simulados; falta a verificação com Supabase real depois de aplicar a migration.
+
 ## Pendente (próximas sprints)
 
 - Resposta em streaming no tutor (hoje a resposta chega inteira; com o Gemini lento a espera é longa)
@@ -182,6 +197,7 @@ Verificação de ponta a ponta no JVProject com o Gemini real: respostas correta
 - Validar flashcards com o Gemini real (o resto das Sprints 6 a 8 foi validado em 04/12/2026; ver AUDITORIA.md)
 - Gerações (resumo, flashcards, simulado) seguram a requisição até ~2,5 min; mover para fila/streaming se isso incomodar
 - Sprint 10: SMTP próprio e ensaio da apresentação (deploy e roteiro de demonstração já existem)
+- Capas: validar envio, troca e remoção no navegador com o Supabase real; ao excluir a conta, os arquivos de capa (como os de fontes) ficam no Storage
 
 ## Problemas conhecidos
 
