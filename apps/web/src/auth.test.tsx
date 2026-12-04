@@ -84,7 +84,7 @@ describe('sign-up', () => {
     await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
     await user.type(screen.getByLabelText('Senha'), 'curta');
     await user.type(screen.getByLabelText('Confirmar senha'), 'outra');
-    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+    await user.click(screen.getByRole('button', { name: 'Criar conta grátis' }));
 
     expect(screen.getByText('A senha deve ter ao menos 8 caracteres.')).toBeInTheDocument();
     expect(screen.getByText('As senhas não conferem.')).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe('sign-up', () => {
     await user.type(screen.getByLabelText('E-mail'), 'ana@example.com');
     await user.type(screen.getByLabelText('Senha'), 'senhaForte1');
     await user.type(screen.getByLabelText('Confirmar senha'), 'senhaForte1');
-    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+    await user.click(screen.getByRole('button', { name: 'Criar conta grátis' }));
 
     expect(await screen.findByText('Confirme seu e-mail')).toBeInTheDocument();
     expect(auth.signUp).toHaveBeenCalledWith({

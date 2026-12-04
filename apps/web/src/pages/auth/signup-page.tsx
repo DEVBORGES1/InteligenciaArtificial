@@ -1,11 +1,11 @@
-import { MailCheck } from 'lucide-react';
+import { ArrowRight, MailCheck, NotebookPen } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
 import { AuthCard } from '@/components/auth/auth-card';
 import { ROUTES } from '@/components/layout/nav-items';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { FormError, TextField } from '@/components/ui/text-field';
 import { useAuth } from '@/hooks/use-auth';
+import { cn } from '@/lib/cn';
 import { MIN_PASSWORD_LENGTH, validateEmail, validateNewPassword } from '@/lib/validation';
 
 interface Errors {
@@ -78,21 +78,20 @@ export function SignupPage() {
     <AuthCard
       title="Criar conta"
       description="Organize seus materiais e estude com a ajuda da IA."
-      footer={
-        <>
-          Já tem conta?{' '}
-          <Link to={ROUTES.login} className="font-medium text-primary-light hover:underline">
-            Entrar
-          </Link>
-        </>
-      }
+      topLink={{ prompt: 'Já tem conta?', label: 'Entrar', to: ROUTES.login }}
+      bubble={{
+        icon: NotebookPen,
+        title: 'Vamos criar seu primeiro caderno?',
+        subtitle: 'PDF · DOCX · PPTX · TXT · MD · URL',
+      }}
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
         <FormError message={formError} />
         <TextField
           label="Nome"
           name="name"
           autoComplete="name"
+          placeholder="Como devemos te chamar?"
           maxLength={120}
           value={form.name}
           onChange={set('name')}
@@ -103,31 +102,68 @@ export function SignupPage() {
           type="email"
           name="email"
           autoComplete="email"
+          placeholder="voce@email.com"
           value={form.email}
           onChange={set('email')}
           error={errors.email}
         />
-        <TextField
-          label="Senha"
-          type="password"
-          name="password"
-          autoComplete="new-password"
-          hint={`Ao menos ${MIN_PASSWORD_LENGTH} caracteres, com letras e números.`}
-          value={form.password}
-          onChange={set('password')}
-          error={errors.password}
-        />
-        <TextField
-          label="Confirmar senha"
-          type="password"
-          name="confirm"
-          autoComplete="new-password"
-          value={form.confirm}
-          onChange={set('confirm')}
-          error={errors.confirm}
-        />
-        <Button type="submit" className="w-full" disabled={submitting}>
-          {submitting ? 'Criando conta…' : 'Criar conta'}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <TextField
+            label="Senha"
+            type="password"
+            name="password"
+            autoComplete="new-password"
+            placeholder="Crie uma senha"
+            value={form.password}
+            onChange={set('password')}
+            error={errors.password}
+          />
+          <TextField
+            label="Confirmar senha"
+            type="password"
+            name="confirm"
+            autoComplete="new-password"
+            placeholder="Repita a senha"
+            value={form.confirm}
+            onChange={set('confirm')}
+            error={errors.confirm}
+          />
+        </div>
+        <ul className="flex flex-wrap gap-1.5" aria-label="Requisitos da senha">
+          {[
+            {
+              label: `${MIN_PASSWORD_LENGTH}+ caracteres`,
+              ok: form.password.length >= MIN_PASSWORD_LENGTH,
+            },
+            { label: 'Letras', ok: /[A-Za-z]/.test(form.password) },
+            { label: 'Números', ok: /\d/.test(form.password) },
+          ].map((rule) => (
+            <li
+              key={rule.label}
+              className={cn(
+                'inline-flex h-6 items-center gap-[5px] rounded-full border px-[9px] text-[11.5px] whitespace-nowrap',
+                rule.ok
+                  ? 'border-success/22 bg-success/8 text-success'
+                  : 'border-border bg-[#202020] text-[#bdbdbd]',
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn('size-1.5 rounded-full', rule.ok ? 'bg-success' : 'bg-[#6f6f6f]')}
+              />
+              {rule.label}
+              <span className="sr-only">{rule.ok ? ' (ok)' : ' (pendente)'}</span>
+            </li>
+          ))}
+        </ul>
+        <Button
+          type="submit"
+          size="lg"
+          className="h-[46px] w-full rounded-xl text-[14.5px]"
+          disabled={submitting}
+        >
+          {submitting ? 'Criando conta…' : 'Criar conta grátis'}
+          {!submitting && <ArrowRight />}
         </Button>
       </form>
     </AuthCard>
