@@ -31,6 +31,7 @@ export interface StudyContext {
 
 const materialAnswerSchema = z.object({
   title: z.string().trim().min(1).max(300),
+  topicCovered: z.boolean().default(true),
   sections: z
     .array(
       z.object({
@@ -52,6 +53,9 @@ const cardSchema = z.object({
 
 // Cards are validated one by one: a malformed card is dropped, not the whole batch.
 const flashcardAnswerSchema = z.object({ cards: z.array(z.unknown()).max(40) });
+
+const topicNotFound = () =>
+  AppError.badRequest('Não encontrei nos materiais deste caderno conteúdo sobre esse tópico.');
 
 const invalidAnswer = () =>
   new AppError(503, 'SERVICE_UNAVAILABLE', 'A IA não conseguiu gerar o material. Tente novamente.');
@@ -109,11 +113,7 @@ export const studyService = {
           })
         : await loadCoverage(ctx.db, notebookId, { sourceIds: input.sourceIds });
 
-    if (chunks.length === 0) {
-      throw AppError.badRequest(
-        'Não encontrei nos materiais deste caderno conteúdo sobre esse tópico.',
-      );
-    }
+    if (chunks.length === 0) throw topicNotFound();
 
     const result = await generateJson({
       system: materialSystemPrompt(input.type),
@@ -122,6 +122,8 @@ export const studyService = {
       maxOutputTokens: 8192,
     });
     const parsed = parseModelJson(materialAnswerSchema, result.json);
+    // Retrieval can return loosely related passages; the model is the judge of whether they cover the topic.
+    if (input.topic && !parsed.topicCovered) throw topicNotFound();
 
     const numbered = numberReferences(
       parsed.sections.map((section) => section.text),

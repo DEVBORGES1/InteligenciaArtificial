@@ -190,6 +190,26 @@ describe('POST /notebooks/:id/materials', () => {
     expect(loadCoverage).not.toHaveBeenCalled();
   });
 
+  it('does not store a topic summary when the model says the topic is not covered', async () => {
+    vi.mocked(retrieveChunks).mockResolvedValue(CHUNKS);
+    vi.mocked(generateJson).mockResolvedValue(
+      modelReply({
+        title: 'T',
+        topicCovered: false,
+        sections: [
+          { heading: 'Ausência', text: 'Não há nada sobre isso [T1].', citations: ['T1'] },
+        ],
+      }),
+    );
+    const response = await request(createApp())
+      .post(url)
+      .set(auth)
+      .send({ type: 'topic_summary', topic: 'física quântica' });
+    expect(response.status).toBe(400);
+    expect(response.body.error.message).toMatch(/conteúdo sobre esse tópico/);
+    expect(repo.createMaterial).not.toHaveBeenCalled();
+  });
+
   it('rejects unknown types and extra fields', async () => {
     expect((await request(createApp()).post(url).set(auth).send({ type: 'x' })).status).toBe(400);
     expect(
