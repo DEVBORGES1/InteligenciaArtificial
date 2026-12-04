@@ -64,3 +64,17 @@ Legenda: **OK** = existe e funciona · **PARCIAL** = existe, mas falta parte do 
 3. **API (aditiva, sem migration destrutiva)**: `GET /sources`, `GET /materials`, dashboard com `notebookId`/alvo das atividades, desempenho por caderno, tentativas recentes e cartões pendentes.
 4. **Páginas**: reescrita no novo layout preservando os fluxos e testes existentes; ambiente de estudo unificando caderno + tutor + ferramentas.
 5. **Qualidade**: testes atualizados/novos, `npm run check`, verificação visual em 1440/1024/768/390 px.
+
+## 6. Resultado da implementação (branch `feat/redesign-study-platform`)
+
+| Tela / recurso                         | Situação após o redesign                                                                                                      |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Shell, mobile e navegação              | Sidebar com seções, árvore de cadernos e contadores reais, modo recolhido, breadcrumbs, busca com Ctrl/⌘ K, barra inferior    |
+| Dashboard                              | Continuar estudando (conversa, simulado e material mais recentes), progresso, assuntos com menor acerto, cadernos, atividades |
+| Biblioteca                             | Abas com contagem, filtro por tipo, ordenação, grade/lista, fontes e materiais de todos os cadernos                           |
+| Ambiente de estudo                     | 3 colunas (≥ 1280 px), 2 colunas + painel de ferramentas sobreposto (768–1279 px), abas Fontes/Tutor/Ferramentas no celular   |
+| Resumos e guias, Flashcards, Simulados | Páginas novas/reescritas no layout do mockup, com dados reais da API                                                          |
+| Desempenho, Histórico, Configurações   | Reescritas; indicadores calculados a partir das tentativas; nenhum número fixo                                                |
+| Vídeos (YouTube/Vimeo)                 | **Não suportado.** A API recusa links de vídeo com mensagem clara em vez de indexar o texto da página (só menus)              |
+
+Verificação: `npm run check` (230 testes na API, 113 no web), capturas em 1440/1024/768/390 px sem rolagem horizontal nem erros no console.
