@@ -10,6 +10,24 @@ const MAX_REDIRECTS = 5;
 const TIMEOUT_MS = 15_000;
 const ACCEPTED_TYPES = ['text/html', 'application/xhtml+xml', 'text/plain', 'text/markdown'];
 
+/** What a download accepts: content types, size and the messages shown when refused. */
+interface ResourceProfile {
+  acceptedTypes: readonly string[];
+  accept: string;
+  maxBytes: number;
+  tooLargeMessage: string;
+  wrongTypeMessage: string;
+}
+
+const PAGE_PROFILE: ResourceProfile = {
+  acceptedTypes: ACCEPTED_TYPES,
+  accept: 'text/html,text/plain;q=0.9',
+  maxBytes: MAX_BYTES,
+  tooLargeMessage: 'A página é grande demais.',
+  wrongTypeMessage:
+    'A URL não aponta para uma página de texto. Para PDFs e documentos, baixe e envie o arquivo.',
+};
+
 export interface FetchedPage {
   url: string;
   contentType: string;
@@ -41,10 +59,16 @@ export interface FetchOptions {
   lookup?: LookupFunction;
 }
 
-const tooLarge = () => new AppError(413, 'PAYLOAD_TOO_LARGE', 'A página é grande demais.');
+const tooLarge = (profile: ResourceProfile) =>
+  new AppError(413, 'PAYLOAD_TOO_LARGE', profile.tooLargeMessage);
 const tooSlow = () => AppError.badRequest('A página demorou demais para responder.');
 
-function get(url: URL, lookup: LookupFunction, signal: AbortSignal): Promise<IncomingMessage> {
+function get(
+  url: URL,
+  lookup: LookupFunction,
+  signal: AbortSignal,
+  accept: string,
+): Promise<IncomingMessage> {
   const request = url.protocol === 'https:' ? httpsRequest : httpRequest;
   return new Promise((resolve, reject) => {
     const req = request(url, {
@@ -53,7 +77,7 @@ function get(url: URL, lookup: LookupFunction, signal: AbortSignal): Promise<Inc
       signal,
       headers: {
         'user-agent': 'DocsenseBot/1.0 (study assistant)',
-        accept: 'text/html,text/plain;q=0.9',
+        accept,
         'accept-encoding': 'identity',
       },
     });
@@ -70,15 +94,56 @@ function get(url: URL, lookup: LookupFunction, signal: AbortSignal): Promise<Inc
  */
 export async function fetchPublicPage(
   rawUrl: string,
-  { validate = assertPublicHttpUrl, lookup = publicOnlyLookup }: FetchOptions = {},
+  options: FetchOptions = {},
 ): Promise<FetchedPage> {
+  const fetched = await fetchPublicResource(rawUrl, PAGE_PROFILE, options);
+  return {
+    url: fetched.url,
+    contentType: fetched.contentType,
+    body: new TextDecoder('utf-8').decode(fetched.body),
+  };
+}
+
+export interface FetchedImage {
+  url: string;
+  contentType: string;
+  body: Buffer;
+}
+
+/**
+ * Downloads a public image with the same protections as `fetchPublicPage`.
+ * The declared type only filters early: callers must check the content.
+ */
+export function fetchPublicImage(
+  rawUrl: string,
+  maxBytes: number,
+  options: FetchOptions = {},
+): Promise<FetchedImage> {
+  return fetchPublicResource(
+    rawUrl,
+    {
+      acceptedTypes: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'],
+      accept: 'image/webp,image/png,image/jpeg;q=0.9',
+      maxBytes,
+      tooLargeMessage: `A imagem excede o limite de ${Math.floor(maxBytes / 1024 / 1024)} MB.`,
+      wrongTypeMessage: 'A URL não aponta para uma imagem JPG, PNG ou WEBP.',
+    },
+    options,
+  );
+}
+
+async function fetchPublicResource(
+  rawUrl: string,
+  profile: ResourceProfile,
+  { validate = assertPublicHttpUrl, lookup = publicOnlyLookup }: FetchOptions = {},
+): Promise<{ url: string; contentType: string; body: Buffer }> {
   let url = await validate(rawUrl);
   const signal = AbortSignal.timeout(TIMEOUT_MS);
 
   for (let redirects = 0; ; redirects++) {
     let response: IncomingMessage;
     try {
-      response = await get(url, lookup, signal);
+      response = await get(url, lookup, signal, profile.accept);
     } catch (error) {
       if (signal.aborted) throw tooSlow();
       if ((error as { code?: string }).code === 'EBLOCKED') {
@@ -107,33 +172,37 @@ export async function fetchPublicPage(
       .split(';')[0]!
       .trim()
       .toLowerCase();
-    if (!ACCEPTED_TYPES.includes(contentType)) {
+    if (!profile.acceptedTypes.includes(contentType)) {
       response.resume();
-      throw new AppError(
-        415,
-        'UNSUPPORTED_MEDIA_TYPE',
-        'A URL não aponta para uma página de texto. Para PDFs e documentos, baixe e envie o arquivo.',
-      );
+      throw new AppError(415, 'UNSUPPORTED_MEDIA_TYPE', profile.wrongTypeMessage);
     }
 
-    if (Number(response.headers['content-length']) > MAX_BYTES) {
+    if (Number(response.headers['content-length']) > profile.maxBytes) {
       response.destroy();
-      throw tooLarge();
+      throw tooLarge(profile);
     }
 
-    return { url: url.toString(), contentType, body: await readLimited(response, signal) };
+    return {
+      url: url.toString(),
+      contentType,
+      body: await readLimited(response, signal, profile),
+    };
   }
 }
 
-async function readLimited(response: IncomingMessage, signal: AbortSignal): Promise<string> {
+async function readLimited(
+  response: IncomingMessage,
+  signal: AbortSignal,
+  profile: ResourceProfile,
+): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
   try {
     for await (const chunk of response) {
       size += (chunk as Buffer).length;
-      if (size > MAX_BYTES) {
+      if (size > profile.maxBytes) {
         response.destroy();
-        throw tooLarge();
+        throw tooLarge(profile);
       }
       chunks.push(chunk as Buffer);
     }
@@ -142,5 +211,5 @@ async function readLimited(response: IncomingMessage, signal: AbortSignal): Prom
     if (signal.aborted) throw tooSlow();
     throw AppError.badRequest('Não foi possível ler a página.');
   }
-  return new TextDecoder('utf-8').decode(Buffer.concat(chunks));
+  return Buffer.concat(chunks);
 }

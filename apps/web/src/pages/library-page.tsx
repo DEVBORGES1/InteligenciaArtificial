@@ -337,8 +337,14 @@ function NotebooksTab({
   view: ViewMode;
   onClear: () => void;
 }) {
-  const { openCreateNotebook, openEditNotebook, openDeleteNotebook } = useLayout();
-  const actions = isDemo ? {} : { onEdit: openEditNotebook, onDelete: openDeleteNotebook };
+  const { openCreateNotebook, openEditNotebook, openDeleteNotebook, openCover } = useLayout();
+  const actions = isDemo
+    ? {}
+    : {
+        onEdit: openEditNotebook,
+        onDelete: openDeleteNotebook,
+        onCover: (notebook: NotebookSummary) => openCover(notebook),
+      };
   const filtered = sortNotebooks(
     filterNotebooks(notebooks, query).filter(
       (notebook) => type === 'all' || notebook.sourceTypes.includes(type),
@@ -354,7 +360,7 @@ function NotebooksTab({
         aria-label="Carregando cadernos"
       >
         {[0, 1, 2].map((key) => (
-          <Skeleton key={key} className="h-[190px] rounded-[14px]" />
+          <Skeleton key={key} className="h-[252px] rounded-[14px]" />
         ))}
       </div>
     );
@@ -367,7 +373,7 @@ function NotebooksTab({
       <div className="overflow-hidden rounded-[14px] border border-[#262626] bg-inset">
         <div
           aria-hidden
-          className="hidden grid-cols-[minmax(0,2.2fr)_1.1fr_90px_110px_64px] gap-3 border-b border-[#222] bg-[#181818] px-4 py-2.5 font-mono text-[10.5px] tracking-[0.08em] text-[#777] uppercase md:grid"
+          className="hidden grid-cols-[minmax(0,2.2fr)_1.1fr_90px_110px_104px] gap-3 border-b border-[#222] bg-[#181818] px-4 py-2.5 font-mono text-[10.5px] tracking-[0.08em] text-[#777] uppercase md:grid"
         >
           <span>Caderno</span>
           <span>Tipos</span>
@@ -399,7 +405,7 @@ function NotebooksTab({
           <button
             type="button"
             onClick={openCreateNotebook}
-            className="flex h-full min-h-[190px] w-full flex-col items-center justify-center gap-2.5 rounded-[14px] border border-dashed border-[#333] text-[13.5px] text-subtle transition-colors hover:border-primary hover:bg-primary/4 hover:text-fg"
+            className="flex h-full min-h-[252px] w-full flex-col items-center justify-center gap-2.5 rounded-[14px] border border-dashed border-[#333] text-[13.5px] text-subtle transition-colors hover:border-primary hover:bg-primary/4 hover:text-fg"
           >
             <span className="flex size-[38px] items-center justify-center rounded-[11px] border border-[#333]">
               <Plus className="size-[18px]" aria-hidden />

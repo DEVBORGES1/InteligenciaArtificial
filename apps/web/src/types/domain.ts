@@ -1,3 +1,5 @@
+import type { NotebookCoverDto } from '@/services/notebooks';
+
 /**
  * Frontend view models, produced from the REST API (or from the demo records
  * when "Modo demonstração" is on).
@@ -7,12 +9,16 @@ export type SourceType = 'pdf' | 'docx' | 'pptx' | 'txt' | 'md' | 'url';
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'mixed';
 
+/** Capa como a interface a mostra; `pending` enquanto uma troca está sendo salva. */
+export type NotebookCover = NotebookCoverDto & { pending?: boolean };
+
 export interface NotebookSummary {
   id: string;
   title: string;
   description: string | null;
   sourceCount: number;
   sourceTypes: SourceType[];
+  cover: NotebookCover | null;
   createdAt: string;
   updatedAt: string;
 }

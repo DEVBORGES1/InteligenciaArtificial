@@ -41,3 +41,21 @@ export async function uploadSourceFile(
   const { error } = await supabase.storage.from('sources').upload(path, body, { upsert: false });
   if (error) throw error;
 }
+
+/**
+ * Envia um arquivo de capa ao bucket público de capas, na pasta do próprio
+ * usuário. Cada envio tem um caminho novo, então o cache pode durar um ano.
+ */
+export async function uploadCoverFile(
+  bucket: string,
+  path: string,
+  file: Blob,
+  contentType: string,
+): Promise<void> {
+  if (!supabase) throw new Error('Supabase não configurado.');
+  const body = new Blob([file], { type: contentType });
+  const { error } = await supabase.storage
+    .from(bucket)
+    .upload(path, body, { upsert: false, cacheControl: '31536000' });
+  if (error) throw error;
+}

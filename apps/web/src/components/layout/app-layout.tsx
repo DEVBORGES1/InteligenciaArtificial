@@ -8,6 +8,8 @@ import { useNotebooks } from '@/hooks/use-notebooks';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/cn';
 import type { NotebookSummary } from '@/types/domain';
+import { useCoverActions } from '@/hooks/use-cover-actions';
+import { CoverDialog } from '../covers/cover-dialog';
 import { DeleteNotebookDialog } from '../notebooks/delete-notebook-dialog';
 import { NotebookFormDialog } from '../notebooks/notebook-form-dialog';
 import { AddMaterialDialog } from '../sources/add-material-dialog';
@@ -25,6 +27,8 @@ export interface LayoutOutletContext {
   openCreateNotebook: () => void;
   openEditNotebook: (notebook: NotebookSummary) => void;
   openDeleteNotebook: (notebook: NotebookSummary) => void;
+  /** Opens "Alterar capa"; `adjust` goes straight to the framing of the current cover. */
+  openCover: (notebook: NotebookSummary, step?: 'choose' | 'adjust') => void;
   /** Opens "Gerar flashcards" / "Criar simulado". */
   openGenerate: (request: GenerateRequest) => void;
   /** Title of the current item for the breadcrumbs (e.g. the quiz being taken). */
@@ -60,6 +64,22 @@ function AppShell() {
     null,
   );
   const [notebookToDelete, setNotebookToDelete] = useState<NotebookSummary | null>(null);
+  const [coverTarget, setCoverTarget] = useState<{
+    notebookId: string;
+    step: 'choose' | 'adjust';
+    opening: number;
+  } | null>(null);
+  const openCover = useCallback(
+    (notebook: NotebookSummary, step: 'choose' | 'adjust' = 'choose') => {
+      setCoverTarget((current) => ({
+        notebookId: notebook.id,
+        step,
+        opening: (current?.opening ?? 0) + 1,
+      }));
+    },
+    [],
+  );
+  const saveCoverChange = useCoverActions();
   const [pageTitle, setPageTitle] = useState<string | null>(null);
   const [generate, setGenerate] = useState<GenerateRequest | null>(null);
   const [generateKey, setGenerateKey] = useState(0);
@@ -113,6 +133,10 @@ function AppShell() {
   const notebookTitle = notebookId
     ? (notebooks.find((notebook) => notebook.id === notebookId)?.title ?? null)
     : null;
+  // Always the current cover: the dialog opens on what is saved now.
+  const coverNotebook = coverTarget
+    ? (notebooks.find((notebook) => notebook.id === coverTarget.notebookId) ?? null)
+    : null;
   const crumbs = crumbsFor(location.pathname, search, { notebook: notebookTitle, page: pageTitle });
   const currentTitle = crumbs.at(-1)?.label ?? 'DOCSENSE AI';
   // The study environment manages its own columns and scrolling.
@@ -138,6 +162,7 @@ function AppShell() {
     openCreateNotebook,
     openEditNotebook,
     openDeleteNotebook: setNotebookToDelete,
+    openCover,
     openGenerate,
     setPageTitle,
   };
@@ -213,6 +238,19 @@ function AppShell() {
         notebook={notebookToDelete}
         onClose={() => setNotebookToDelete(null)}
       />
+      {coverNotebook && coverTarget && (
+        <CoverDialog
+          key={`cover-${coverTarget.notebookId}-${coverTarget.opening}`}
+          open
+          title={coverNotebook.title}
+          cover={coverNotebook.cover}
+          initialStep={coverTarget.step}
+          onSubmit={(change) =>
+            void saveCoverChange(coverNotebook.id, change, { title: coverNotebook.title })
+          }
+          onClose={() => setCoverTarget(null)}
+        />
+      )}
       <GenerateDialog key={generateKey} request={generate} onClose={() => setGenerate(null)} />
       <Toaster />
     </div>

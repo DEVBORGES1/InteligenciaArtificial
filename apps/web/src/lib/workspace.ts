@@ -44,6 +44,20 @@ export const isSourceType = (value: string): value is SourceType => SOURCE_TYPES
 const byNewest = (a: { occurredAt: string }, b: { occurredAt: string }) =>
   b.occurredAt.localeCompare(a.occurredAt);
 
+/** API notebook → view model (unknown source types are dropped). */
+export function toNotebookSummary(notebook: NotebookDto): NotebookSummary {
+  return {
+    id: notebook.id,
+    title: notebook.title,
+    description: notebook.description,
+    sourceCount: notebook.sourceCount,
+    sourceTypes: notebook.sourceTypes.filter(isSourceType),
+    cover: notebook.cover,
+    createdAt: notebook.createdAt,
+    updatedAt: notebook.updatedAt,
+  };
+}
+
 /**
  * Real workspace from the notebooks list alone. Until `GET /dashboard`
  * answers, the only activity derived from it is notebook creation.
@@ -51,15 +65,7 @@ const byNewest = (a: { occurredAt: string }, b: { occurredAt: string }) =>
 export function recordsFromNotebooks(notebooks: NotebookDto[]): WorkspaceRecords {
   return {
     ...EMPTY_RECORDS,
-    notebooks: notebooks.map((notebook) => ({
-      id: notebook.id,
-      title: notebook.title,
-      description: notebook.description,
-      sourceCount: notebook.sourceCount,
-      sourceTypes: notebook.sourceTypes.filter(isSourceType),
-      createdAt: notebook.createdAt,
-      updatedAt: notebook.updatedAt,
-    })),
+    notebooks: notebooks.map(toNotebookSummary),
     activities: notebooks
       .map((notebook): ActivityItem => ({
         id: `notebook-${notebook.id}`,

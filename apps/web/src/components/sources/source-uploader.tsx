@@ -13,11 +13,21 @@ export function FileDropzone({
   disabled = false,
   compact = false,
   label = 'Arraste arquivos aqui ou',
+  accept = ACCEPT,
+  multiple = true,
+  formats = `PDF · DOCX · PPTX · TXT · MD · até ${MAX_UPLOAD_MB} MB`,
+  inputLabel = 'Selecionar arquivos',
 }: {
   onFiles: (files: File[]) => void;
   disabled?: boolean;
   compact?: boolean;
   label?: string;
+  /** File input `accept` (the API validates again). */
+  accept?: string;
+  multiple?: boolean;
+  /** Formats and size limit shown under the label. */
+  formats?: string;
+  inputLabel?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -64,16 +74,14 @@ export function FileDropzone({
           selecione
         </button>
       </p>
-      <p className="font-mono text-[10.5px] text-[#777]">
-        PDF · DOCX · PPTX · TXT · MD · até {MAX_UPLOAD_MB} MB
-      </p>
+      <p className="font-mono text-[10.5px] text-[#777]">{formats}</p>
       <input
         ref={inputRef}
         type="file"
-        multiple
-        accept={ACCEPT}
+        multiple={multiple}
+        accept={accept}
         className="sr-only"
-        aria-label="Selecionar arquivos"
+        aria-label={inputLabel}
         tabIndex={-1}
         onChange={(event) => {
           onFiles([...(event.target.files ?? [])]);

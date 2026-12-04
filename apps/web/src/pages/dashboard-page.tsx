@@ -308,7 +308,7 @@ function ContinueStudying({
         </span>
       </div>
       <div className="flex items-start gap-3.5">
-        <NotebookTile id={notebook.id} title={notebook.title} size="lg" />
+        <NotebookTile id={notebook.id} title={notebook.title} size="lg" cover={notebook.cover} />
         <div className="min-w-0 flex-1">
           <h2 className="text-[19px] font-semibold tracking-[-0.02em]">{notebook.title}</h2>
           <p className="mt-1 text-[13.5px] text-muted text-pretty">
@@ -530,7 +530,7 @@ function RecentNotebooks({
           {recent.map((notebook) => {
             const content = (
               <>
-                <NotebookTile id={notebook.id} title={notebook.title} />
+                <NotebookTile id={notebook.id} title={notebook.title} cover={notebook.cover} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13.5px] font-medium">{notebook.title}</span>
                   <span className="block truncate text-xs text-subtle">
