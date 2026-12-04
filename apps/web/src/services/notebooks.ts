@@ -68,6 +68,12 @@ export const notebooksApi = {
 const uploadFailed = () =>
   new ApiError(0, 'UPLOAD_FAILED', 'Não foi possível enviar a imagem. Tente novamente.');
 
+/** Only the two coordinates: the API rejects any other field. */
+const positionOf = ({ positionX, positionY }: CoverPosition): CoverPosition => ({
+  positionX,
+  positionY,
+});
+
 export const coversApi = {
   /**
    * Envio direto ao Storage (a API na Vercel não recebe corpos grandes):
@@ -104,18 +110,18 @@ export const coversApi = {
     );
     return apiRequest<NotebookDto>(`${base}/${slot.uploadId}/complete`, {
       method: 'POST',
-      body: JSON.stringify({ extension: slot.extension, ...position }),
+      body: JSON.stringify({ extension: slot.extension, ...positionOf(position) }),
     });
   },
   setPreset: (notebookId: string, preset: string, position: CoverPosition) =>
     apiRequest<NotebookDto>(`/notebooks/${notebookId}/cover`, {
       method: 'PUT',
-      body: JSON.stringify({ preset, ...position }),
+      body: JSON.stringify({ preset, ...positionOf(position) }),
     }),
   setPosition: (notebookId: string, position: CoverPosition) =>
     apiRequest<NotebookDto>(`/notebooks/${notebookId}/cover`, {
       method: 'PATCH',
-      body: JSON.stringify(position),
+      body: JSON.stringify(positionOf(position)),
     }),
   remove: (notebookId: string) =>
     apiRequest<NotebookDto>(`/notebooks/${notebookId}/cover`, { method: 'DELETE' }),

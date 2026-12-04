@@ -39,17 +39,17 @@ function optimisticCover(current: NotebookCover | null, change: CoverChange): No
 }
 
 async function persistCover(id: string, change: CoverChange): Promise<NotebookDto> {
+  if (change.kind === 'remove') return coversApi.remove(id);
+  const position = { positionX: change.positionX, positionY: change.positionY };
   switch (change.kind) {
     case 'file': {
       const variants = await makeCoverVariants(change.file);
-      return coversApi.upload(id, change.file, variants, change);
+      return coversApi.upload(id, change.file, variants, position);
     }
     case 'preset':
-      return coversApi.setPreset(id, change.preset, change);
+      return coversApi.setPreset(id, change.preset, position);
     case 'position':
-      return coversApi.setPosition(id, change);
-    case 'remove':
-      return coversApi.remove(id);
+      return coversApi.setPosition(id, position);
   }
 }
 
