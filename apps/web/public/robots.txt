@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /$
+Allow: /assets/
+Disallow: /entrar
+Disallow: /cadastro
+Disallow: /recuperar-senha
+Disallow: /redefinir-senha
+
+Sitemap: https://docxsenseai.vercel.app/sitemap.xml

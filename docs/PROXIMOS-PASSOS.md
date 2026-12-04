@@ -1,8 +1,8 @@
 # Próximos passos — guia para continuar
 
-Estado em 03/12/2026: Sprints 0 a 9 implementadas e Sprint 10 parcial. A branch mais recente é **`feat/security-and-ci`**, que contém todas as anteriores (`feat/study-materials` → `feat/quizzes` → `feat/performance` → `feat/security-and-ci`, a partir da `main`). O que foi feito na madrugada de 03/12 está em [RELATORIO.md](RELATORIO.md).
+Estado em 04/12/2026: Sprints 0 a 9 prontas, deploy na Vercel funcionando (frontend `docxsenseai.vercel.app`, API `inteligencia-artificial-two-delta.vercel.app`) e as Sprints 6 a 8 validadas contra o Gemini e o Supabase reais. O resultado detalhado e as correções feitas estão em [AUDITORIA.md](AUDITORIA.md). Trabalho recente: `feat/seo-card` (cartão de compartilhamento) e `feat/polish` (repetição espaçada, filtro de fontes, nome editável, exportar PDF, correções da auditoria).
 
-> **Importante:** as Sprints 6, 7 e 8 foram escritas e testadas com **mocks** (202 testes na API e 98 no web passam), porque o `.env` da máquina onde foram feitas estava sem credenciais. Nunca rodaram contra o Gemini e o Supabase reais. Faça o passo 4 antes de considerar essas sprints prontas.
+> **Resta de fato:** (1) o passo 3 de segurança abaixo; (2) SMTP próprio; (3) ensaiar a demonstração com chave Gemini com faturamento.
 
 ## 1. Preparar a máquina
 
@@ -47,20 +47,19 @@ Se algo falhar, os pontos mais prováveis são: (a) a qualidade/formato do JSON 
 
 ## 5. Organizar o GitHub
 
-1. Abrir **um** PR `feat/security-and-ci` → `main` (inclui as Sprints 6 a 9; o CI do GitHub Actions roda `npm run check`).
-2. Depois do merge: apagar as branches antigas (`feat/study-materials`, `feat/quizzes`, `feat/performance`, `feat/security-and-ci` e as anteriores já contidas na `main`).
-3. Novas sprints: `git checkout main && git pull && git checkout -b feat/<nome>`; commits no padrão Conventional Commits.
+1. Abrir PRs `feat/seo-card` → `main` e `feat/polish` → `main` (o segundo contém o primeiro; pode abrir só o `feat/polish`). O CI roda `npm run check`.
+2. Depois do merge, apagar as branches `feat/seo-card` e `feat/polish`. (As branches `fix/flashcard-passage-markers` e `fix/pdf-worker-on-vercel` já foram apagadas.) A branch padrão do repositório ainda é `chore/project-setup`; considere trocar para `main` em Settings → Branches.
 
 ## 6. Roadmap restante
 
-| Item                      | O que fazer                                                                                                                                                                                                                   |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Validação das Sprints 6–8 | Passo 4 deste guia.                                                                                                                                                                                                           |
-| Sprint 10 — SMTP          | Configurar SMTP próprio no Supabase (o padrão limita e-mails por hora).                                                                                                                                                       |
-| Sprint 10 — Deploy        | Frontend: `apps/web` na Vercel (já há `vercel.json` com rewrite de SPA); defina `VITE_API_URL` apontando para a API. API: hospedar o Express (Node 22) com as variáveis do `.env` e `CORS_ORIGINS` com o domínio do frontend. |
-| Sprint 10 — Demonstração  | Roteiro do PRD §8: criar caderno → PDF → perguntar ao tutor → resumo → flashcards/simulado. Preparar 2–3 materiais bons e ensaiar.                                                                                            |
-| Gerações lentas           | Se os ~2,5 min incomodarem: transformar a geração em job assíncrono (status `pending → ready`) ou streaming.                                                                                                                  |
-| Melhorias opcionais       | Perfil editável, repetição espaçada nos flashcards, filtro de fontes na geração (a API já aceita `sourceIds`), exportar resumo/simulado em PDF.                                                                               |
+| Item                      | O que fazer                                                                                                                                                                                                                                    |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Validação das Sprints 6–8 | Passo 4 deste guia.                                                                                                                                                                                                                            |
+| Sprint 10 — SMTP          | Configurar SMTP próprio no Supabase (o padrão limita e-mails por hora).                                                                                                                                                                        |
+| Sprint 10 — Deploy        | Frontend: `apps/web` na Vercel (já há `vercel.json` com rewrite de SPA); defina `VITE_API_URL` apontando para a API. API: hospedar o Express (Node 22) com as variáveis do `.env` e `CORS_ORIGINS` com o domínio do frontend.                  |
+| Sprint 10 — Demonstração  | Roteiro pronto em [ROTEIRO-DEMONSTRACAO.md](ROTEIRO-DEMONSTRACAO.md). Falta preparar 2–3 materiais bons, ensaiar e usar uma chave Gemini com faturamento.                                                                                      |
+| Gerações lentas           | Se os ~2,5 min incomodarem: transformar a geração em job assíncrono (status `pending → ready`) ou streaming.                                                                                                                                   |
+| Melhorias opcionais       | Feitas em `feat/polish`: nome editável, repetição espaçada nos flashcards, filtro de fontes em materiais e flashcards, exportar material/resultado de simulado em PDF (diálogo de impressão). Faltam: filtro de fontes nos simulados e avatar. |
 
 ## 7. Pontos de atenção
 

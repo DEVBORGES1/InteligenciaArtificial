@@ -1,80 +1,63 @@
-# Auditoria — redesign "DocSense Redesign" (dezembro/2026)
+# Auditoria do código — 04/12/2026
 
-Comparação entre o mockup aprovado (artifact `DocSense Redesign`, exportado do Claude Design em 04/12/2026) e o código da branch `main` (commit `b6e6aa4`). Serve de base para a branch `feat/redesign-study-platform`.
+Escopo: API (`apps/api`), frontend (`apps/web`), migrations e banco (JVProject), deploy na Vercel. Método: leitura dirigida das áreas de risco, `npm run check`, `npm audit`, avisos do Supabase (segurança e performance), testes reais contra Gemini e Supabase e consulta ao estado do deploy.
 
-Legenda: **OK** = existe e funciona · **PARCIAL** = existe, mas falta parte do comportamento do mockup · **NÃO EXISTE** = precisa ser criado.
+## Resultado em uma linha
 
-## 1. Estado do projeto antes do redesign
+Base sólida: isolamento por RLS confirmado em produção, gabarito nunca vai ao cliente, sem dependências vulneráveis. Dois defeitos reais encontrados e **corrigidos**; o que sobra são melhorias e limites do plano gratuito do Gemini.
 
-| Área              | Situação                                                                                                                                     |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Stack             | React 19 + Vite 8 + Tailwind 4 (web) · Express 5 + Zod (API) · Supabase (Postgres + pgvector, Auth, Storage, RLS) · Gemini (`@google/genai`) |
-| Qualidade         | `npm run check` (Prettier, ESLint, `tsc -b`, Vitest, build). Linha de base: **223 testes na API e 102 no web, todos passando**               |
-| Banco (JVProject) | 11 tabelas com RLS por `user_id`; FKs compostas `(id, user_id)` impedem ligar registros a pais de outro usuário                              |
-| Autenticação      | Supabase Auth (PKCE), token validado na API (`requireAuth`) e repassado ao Postgres (RLS como barreira final)                                |
-| Gemini            | Só no backend; chave nunca chega ao navegador; modelo principal + reserva, prazo total de 150 s, rate limit por usuário                      |
-| RAG               | Chunking por página/slide, embeddings 768d, busca HNSW por caderno e por fontes selecionadas; amostra de cobertura para resumos              |
-| Processamento     | PDF, DOCX, PPTX, TXT, MD e URL (com proteção SSRF); fila com status `pending → processing → ready/failed` e reprocessamento                  |
-| Vídeos            | **Não suportado** (nenhum tipo de fonte de vídeo)                                                                                            |
+## Validação ponta a ponta (Gemini e Supabase reais)
 
-## 2. Telas do mockup × projeto
+Rodada com dois usuários descartáveis (apagados ao final).
 
-| Tela do mockup                                                           | Rota atual                                 | Situação                                                                                                    |
-| ------------------------------------------------------------------------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Shell: sidebar com seções, árvore de cadernos, contadores, recolhível    | `AppLayout` (sidebar fixa simples)         | PARCIAL — sem seções, árvore, contadores nem modo recolhido; topbar sem breadcrumbs nem ⌘K                  |
-| Mobile: header com menu/título/busca/+ e barra inferior de 5 itens       | drawer + topbar                            | PARCIAL — sem barra inferior                                                                                |
-| Dashboard: "Continuar estudando", progresso, cadernos, atividades        | `/`                                        | PARCIAL — indicadores e listas existem; faltam "continuar estudando", retomadas e assuntos fracos           |
-| Biblioteca: abas Cadernos / Todas as fontes / Materiais recentes         | `/materiais` (só cadernos)                 | PARCIAL — faltam abas, filtro por tipo, ordenação, grade/lista, fontes de todos os cadernos e materiais     |
-| Ambiente de estudo (3 colunas: fontes, tutor, ferramentas)               | `/cadernos/:id` + `/cadernos/:id/tutor`    | PARCIAL — funcionalidades espalhadas em duas páginas; sem painel de ferramentas nem abas mobile             |
-| Resumos e guias (lista com filtros + leitor com referências)             | dentro do caderno                          | NÃO EXISTE como página global                                                                               |
-| Flashcards (baralhos, estudo com virada 3D e atalhos, lista)             | `/flashcards` + `/cadernos/:id/flashcards` | PARCIAL — sem animação de virada, atalhos, progresso por baralho nem pendências                             |
-| Simulados (lista + últimas tentativas, realizar, resultado)              | `/simulados` + `/simulados/:id`            | PARCIAL — faltam "últimas tentativas", navegação por questão, anel de resultado e comparação com a anterior |
-| Meu desempenho (indicadores, evolução, por caderno, assuntos, recomend.) | `/desempenho`                              | PARCIAL — falta desempenho por caderno e indicador de evolução                                              |
-| Histórico (agrupado por período, filtros com contagem, busca)            | `/historico`                               | PARCIAL — lista simples, sem filtros, busca, agrupamento ou navegação                                       |
-| Configurações (Perfil, Preferências, Conta e segurança, Sistema)         | `/configuracoes`                           | PARCIAL — tudo em uma tela, sem abas; sem redefinição de senha a partir da conta                            |
-| Modais (adicionar material, caderno, excluir, gerar, editar cartão)      | diálogos nativos                           | PARCIAL — existem, com outro visual; faltam "gerar flashcards/simulado" em modal e "editar cartão"          |
-| Toasts, skeletons, estados vazios                                        | `Toaster`, `Skeleton`, `EmptyState`        | OK (restilizar)                                                                                             |
+| Verificação                                                             | Resultado                                                                                  |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Upload `.md` → processamento → busca semântica                          | OK (fonte `ready`, 1 trecho com embedding, busca retorna o trecho)                         |
+| Tutor: pergunta no material                                             | OK, resposta em português com marcadores `[n]`                                             |
+| Tutor: pergunta fora do material                                        | OK, "Não encontrei nos seus materiais…", sem citações, `answeredFromSources` falso         |
+| Resumo geral (16 s), glossário (30 s), resumo por tópico (23 s)         | OK, texto em português com referências                                                     |
+| Simulado de 5 questões (20 s)                                           | OK                                                                                         |
+| `GET /quizzes/:id` não vaza `correct`/`explanation`                     | OK (campos: id, position, statement, options, topic, difficulty, references)               |
+| Envio do simulado: nota calculada no servidor                           | OK (1/5 = 20%), gabarito e explicação só na resposta do envio                              |
+| Isolamento: usuário B em quiz, tentativa, caderno, fonte, conversa de A | 404 em todos; `POST` de simulado no caderno de A também 404                                |
+| Dashboard                                                               | OK (assuntos com acertos/erros, evolução da nota)                                          |
+| Flashcards                                                              | **Validado** com o Gemini real: 7 cartões únicos, com origem; revisar, editar e excluir OK |
+| Erro de cota (429)                                                      | OK: 503 com mensagem amigável, sem texto do provedor                                       |
 
-## 3. Funcionalidades × backend
+**Limite importante:** a chave do Gemini está no plano gratuito, com **20 requisições por dia por modelo** (`generate_content_free_tier_requests`, limite 20/dia). O modelo principal e o de reserva (`gemini-3.6-flash`) esgotaram na rodada de testes. Em uso real (ou na apresentação) isso estoura rápido: cada resumo, simulado, flashcards ou pergunta do tutor consome uma requisição. Antes da demonstração, use uma chave com faturamento ativo.
 
-| Funcionalidade                                     | Situação   | O que falta                                                                                     |
-| -------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------- |
-| CRUD de cadernos                                   | OK         | —                                                                                               |
-| Fontes: arquivo, URL, status, erro, reprocessar    | OK         | —                                                                                               |
-| Listar fontes de **todos** os cadernos             | NÃO EXISTE | `GET /sources`                                                                                  |
-| Listar materiais de **todos** os cadernos          | NÃO EXISTE | `GET /materials`                                                                                |
-| Tutor: chat/professor, citações, histórico, filtro | OK         | sugestões de perguntas reais (derivadas dos dados do caderno)                                   |
-| Resumos/guias/conceitos/glossário/revisão          | OK         | página global e leitor                                                                          |
-| Flashcards: gerar, editar, excluir, revisar        | OK         | **pendências** (cartões a revisar) — calculadas da última autoavaliação, sem migration          |
-| Simulados: gerar, corrigir no servidor, histórico  | OK         | —                                                                                               |
-| Dashboard/atividades                               | PARCIAL    | atividades sem `notebookId`/alvo (não navegáveis), sem "caderno criado"; desempenho por caderno |
-| Vídeos                                             | NÃO EXISTE | fonte do tipo vídeo (YouTube) — avaliado na Sprint 8                                            |
+## Defeitos corrigidos
 
-## 4. Elementos do mockup que **não** serão reproduzidos literalmente
+1. **SSRF por IPv6 (alta).** `isPrivateAddress` só reconhecia IPv4 mapeado na forma pontuada. O parser de URL do Node reescreve `http://[::ffff:169.254.169.254]/` como `::ffff:a9fe:a9fe`, que passava na validação e na checagem de conexão, permitindo importar URL apontando para loopback, rede privada ou metadados de nuvem. Agora o IPv6 é expandido e o IPv4 embutido (mapeado, NAT64, 6to4 e compatível) é checado; endereço IPv6 que não pode ser lido é recusado. Testes novos em `apps/api/tests/url-guard.test.ts`.
+2. **Resumo por tópico inexistente era salvo (média).** Com poucos trechos no caderno, o filtro de similaridade (0,5) deixava passar trechos de outro assunto e o modelo escrevia "o tópico não está nos materiais", que era salvo como material com citação (e levava até 111 s). O esquema da IA ganhou `topicCovered`; `false` devolve o mesmo 400 claro dos simulados ("Não encontrei … conteúdo sobre esse tópico") e nada é salvo. Teste novo em `apps/api/tests/study.test.ts`.
 
-- **Dados fictícios fixos** do mockup (Marina Costa, cadernos de exemplo, 60% de acerto): substituídos por dados reais do usuário. O modo demonstração existente continua opcional e sinalizado.
-- **Respostas "enlatadas" do tutor e gerações com `setTimeout`**: no produto, tudo chama a API real.
-- **"Protótipo: apenas um simulado interativo"**: todos os simulados são interativos.
-- O selo "Novo" em materiais aparece só para itens criados nas últimas 24 h.
+Também corrigido: `apps/web/index.html` falhava no `prettier --check` (o CI do GitHub quebraria).
 
-## 5. Plano técnico (resumo)
+## O que está bem
 
-1. **Design system**: tokens do mockup (`#0B0B0B`, `#111111`, `#171717`, `#E53925`, Geist/Geist Mono), componentes compartilhados (botões, chips, tiles de caderno, status de fonte, modal, segmented control, barras de progresso).
-2. **Shell**: sidebar com seções e árvore de cadernos, contadores reais, modo recolhido (< 1100 px), breadcrumbs, busca com ⌘K, header e barra inferior no mobile.
-3. **API (aditiva, sem migration destrutiva)**: `GET /sources`, `GET /materials`, dashboard com `notebookId`/alvo das atividades, desempenho por caderno, tentativas recentes e cartões pendentes.
-4. **Páginas**: reescrita no novo layout preservando os fluxos e testes existentes; ambiente de estudo unificando caderno + tutor + ferramentas.
-5. **Qualidade**: testes atualizados/novos, `npm run check`, verificação visual em 1440/1024/768/390 px.
+- **Acesso a dados:** o cliente do Supabase age com o token do usuário (RLS); `service_role` só na correção de simulados, sempre com filtro por `user_id`. Caminhos de Storage são recalculados no servidor (nunca vêm do cliente); o bucket impõe 20 MB e tipos permitidos.
+- **Gabarito:** `quiz_questions` sem permissão de leitura/UPDATE das colunas sensíveis para `authenticated`; correção no backend; questões imutáveis.
+- **Erros:** formato único, sem stack nem texto do provedor; chave do Gemini enviada em cabeçalho (nunca na URL); logs sem corpo, cabeçalho nem query.
+- **Entrada:** Zod em todas as rotas, `extra fields` rejeitados, JSON limitado a 1 MB, assinatura do arquivo conferida contra a extensão.
+- **Limites:** rate limit global (por IP) e por usuário em busca, tutor e geração; teto de 150 s por chamada ao Gemini.
+- **Frontend:** nenhum `dangerouslySetInnerHTML`/`eval`; token só na sessão do Supabase; texto do modelo renderizado como texto (há teste com `<img onerror>`).
+- **Dependências:** `npm audit` sem vulnerabilidades. **CI:** `npm run check` + `npm audit`. **Produção:** deploys `READY`, sem erros de runtime nas últimas 24 h, CORS restrito ao domínio do frontend, `GET /api/v1/health` com Supabase e Gemini configurados.
 
-## 6. Resultado da implementação (branch `feat/redesign-study-platform`)
+## Recomendações (não aplicadas)
 
-| Tela / recurso                         | Situação após o redesign                                                                                                      |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Shell, mobile e navegação              | Sidebar com seções, árvore de cadernos e contadores reais, modo recolhido, breadcrumbs, busca com Ctrl/⌘ K, barra inferior    |
-| Dashboard                              | Continuar estudando (conversa, simulado e material mais recentes), progresso, assuntos com menor acerto, cadernos, atividades |
-| Biblioteca                             | Abas com contagem, filtro por tipo, ordenação, grade/lista, fontes e materiais de todos os cadernos                           |
-| Ambiente de estudo                     | 3 colunas (≥ 1280 px), 2 colunas + painel de ferramentas sobreposto (768–1279 px), abas Fontes/Tutor/Ferramentas no celular   |
-| Resumos e guias, Flashcards, Simulados | Páginas novas/reescritas no layout do mockup, com dados reais da API                                                          |
-| Desempenho, Histórico, Configurações   | Reescritas; indicadores calculados a partir das tentativas; nenhum número fixo                                                |
-| Vídeos (YouTube/Vimeo)                 | **Não suportado.** A API recusa links de vídeo com mensagem clara em vez de indexar o texto da página (só menus)              |
+| Prioridade | Item                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Alta       | **Chave Gemini com faturamento** (ou aceitar o limite de 20 req/dia) antes de apresentar. Considere também `GEMINI_CHAT_FALLBACK_MODEL` em outro projeto/chave, pois a cota é por projeto.                                                                                                                                                                                                                                                                                                            |
+| Alta       | **Revogar a chave do Gemini colada no chat** e apagar os usuários `e2e-a`/`e2e-b` de teste antigos (passo 3 do PROXIMOS-PASSOS; não foi feito por ser seu).                                                                                                                                                                                                                                                                                                                                           |
+| Média      | **CSP no frontend** (`apps/web/vercel.json`). Hoje há `nosniff`, `X-Frame-Options` e `Referrer-Policy`, mas não `Content-Security-Policy` nem `Permissions-Policy`. Proposta: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co <URL da API>; frame-ancestors 'none'; base-uri 'self'`. Não aplicada: precisa de teste no navegador em um deploy de preview (que a Vercel protege com login). |
+| Média      | **SMTP próprio** no Supabase e **proteção contra senhas vazadas** (aviso `auth_leaked_password_protection`; Auth → Providers → Email; exige plano Pro).                                                                                                                                                                                                                                                                                                                                               |
+| Média      | **Índices de FK compostas** (15 avisos de performance, `(notebook_id, user_id)` etc.). Sem efeito perceptível hoje; vale criar antes de ter muitos dados (exclusão em cascata de cadernos).                                                                                                                                                                                                                                                                                                           |
+| Baixa      | Geração assíncrona (`pending → ready`): as gerações seguram a requisição por até 2,5 min. Exige migration e mudança no cliente; não implementada.                                                                                                                                                                                                                                                                                                                                                     |
+| Baixa      | Fila de processamento em memória por instância; na Vercel cada requisição mantém a função viva (`waitUntil`, limite de 300 s). Fontes grandes podem estourar e são marcadas `failed` após 6 min (há "Reprocessar").                                                                                                                                                                                                                                                                                   |
+| Baixa      | Sem cota por usuário de cadernos/fontes totais; só há limite de 40 fontes novas a cada 10 min.                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Baixa      | Faltam testes ponta a ponta no navegador (Playwright); a cobertura atual é de unidade e integração com mocks.                                                                                                                                                                                                                                                                                                                                                                                         |
 
-Verificação: `npm run check` (230 testes na API, 113 no web), capturas em 1440/1024/768/390 px sem rolagem horizontal nem erros no console.
+## Pendências desta rodada
+
+- **Flashcards** foram validados depois que a cota renovou: geração (7 cartões, todos com frente única e origem), revisão, edição, exclusão, simulado por tópico e desempenho.
+- **SMTP, revogação de chave e limpeza de usuários antigos:** dependem de credenciais ou decisões suas.

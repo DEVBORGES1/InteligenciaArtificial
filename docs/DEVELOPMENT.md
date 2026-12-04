@@ -6,7 +6,7 @@
 
 ## Redesign da plataforma de estudo (dezembro/2026)
 
-Branch `feat/redesign-study-platform`, a partir do mockup aprovado. Auditoria e resultado em [AUDITORIA.md](AUDITORIA.md).
+Branch `feat/redesign-study-platform`, a partir do mockup aprovado. Auditoria e resultado em [AUDITORIA-REDESIGN.md](AUDITORIA-REDESIGN.md).
 
 - API (aditiva, sem migration): `GET /sources`, `GET /materials`, agenda de revisão dos flashcards (`nextReviewAt`), dashboard com alvos navegáveis, desempenho por caderno e pendências por baralho; links de vídeo recusados com mensagem clara.
 - Web: novo design system (Geist, tokens do mockup) aplicado a todas as páginas; caderno virou ambiente de estudo (fontes + tutor + ferramentas); novas páginas Biblioteca e Resumos e guias; flashcards com virada 3D e atalhos; simulados com uma questão por vez e comparação com a tentativa anterior; configurações em abas com redefinição de senha.
@@ -193,10 +193,10 @@ Verificação de ponta a ponta no JVProject com o Gemini real: respostas correta
 - Calibrar `RAG_MIN_SIMILARITY` com materiais reais (amostra atual é pequena)
 - PDFs escaneados (sem texto) não são suportados: exigiriam OCR
 - Fila em memória assume uma única instância da API (ver ARCHITECTURE §5)
-- Perfil editável (nome/avatar) — ainda não há tela; o nome vem do cadastro
-- Validação de ponta a ponta das Sprints 6 a 8 com Gemini e Supabase reais (ver PROXIMOS-PASSOS.md)
+- Avatar do perfil (o nome já é editável em Configurações)
+- Validar flashcards com o Gemini real (o resto das Sprints 6 a 8 foi validado em 04/12/2026; ver AUDITORIA.md)
 - Gerações (resumo, flashcards, simulado) seguram a requisição até ~2,5 min; mover para fila/streaming se isso incomodar
-- Sprint 10: SMTP próprio, dados de demonstração, deploy da API, roteiro de apresentação
+- Sprint 10: SMTP próprio e ensaio da apresentação (deploy e roteiro de demonstração já existem)
 - Capas: validar envio, troca e remoção no navegador com o Supabase real; ao excluir a conta, os arquivos de capa (como os de fontes) ficam no Storage
 
 ## Problemas conhecidos
