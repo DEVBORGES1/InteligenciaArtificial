@@ -11,7 +11,11 @@ import {
 import { generateJson } from '../src/services/ai/gemini-chat.js';
 import { loadCoverage } from '../src/services/rag/coverage.service.js';
 import { retrieveChunks, type RetrievedChunk } from '../src/services/rag/retrieval.service.js';
-import { groundedLocations, numberReferences } from '../src/services/study/references.js';
+import {
+  groundedLocations,
+  numberReferences,
+  stripPassageMarkers,
+} from '../src/services/study/references.js';
 import { sampleEvenly } from '../src/services/rag/coverage.service.js';
 
 vi.mock('../src/services/auth.service.js', () => ({
@@ -296,5 +300,12 @@ describe('materials read/delete', () => {
     expect((await request(createApp()).get('/api/v1/materials/not-a-uuid').set(auth)).status).toBe(
       400,
     );
+  });
+});
+
+describe('stripPassageMarkers', () => {
+  it('removes [T#] markers and the space before them', () => {
+    expect(stripPassageMarkers('Ocorre nos cloroplastos. [T1]')).toBe('Ocorre nos cloroplastos.');
+    expect(stripPassageMarkers('Fixa CO2 [T2][T3] no estroma')).toBe('Fixa CO2 no estroma');
   });
 });
