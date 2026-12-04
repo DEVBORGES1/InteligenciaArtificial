@@ -113,6 +113,19 @@ export const sourcesRepository = {
     return data.map(toDto);
   },
 
+  /** Sources of every notebook of the user (RLS + explicit owner filter), newest first. */
+  async listAll(db: DbClient, userId: string, limit = 500): Promise<SourceDto[]> {
+    const { data, error } = await db
+      .from('sources')
+      .select(COLUMNS)
+      .not('embedded.embedding', 'is', null)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) throw toDbAppError(error);
+    return data.map(toDto);
+  },
+
   async findById(db: DbClient, id: string): Promise<SourceDto | null> {
     const { data, error } = await db
       .from('sources')

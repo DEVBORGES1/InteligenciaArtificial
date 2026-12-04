@@ -1,30 +1,22 @@
+import type {
+  ActivityItem,
+  EvolutionPoint,
+  FlashcardDeckSummary,
+  NotebookPerformance,
+  RecentStudy,
+  TopicPerformance,
+} from '@/types/domain';
 import { apiRequest } from './api';
 import type { QuizSummaryDto } from './quizzes';
 
-export interface EvolutionPoint {
-  attemptId: string;
-  quizTitle: string;
-  percentage: number;
-  submittedAt: string;
-}
-
+/** `GET /dashboard`: everything aggregated from the user's study records. */
 export interface DashboardDto {
-  flashcardDecks: {
-    notebookId: string;
-    notebookTitle: string;
-    cardCount: number;
-    reviewedCount: number;
-    lastReviewedAt: string | null;
-  }[];
-  topics: { topic: string; notebookTitle: string; answered: number; correct: number }[];
+  flashcardDecks: FlashcardDeckSummary[];
+  topics: TopicPerformance[];
+  notebookPerformance: NotebookPerformance[];
   evolution: EvolutionPoint[];
-  activities: {
-    id: string;
-    kind: 'source_added' | 'chat' | 'summary_generated' | 'flashcards_generated' | 'quiz_completed';
-    title: string;
-    notebookTitle: string;
-    occurredAt: string;
-  }[];
+  activities: ActivityItem[];
+  recent: RecentStudy;
   quizzes: QuizSummaryDto[];
 }
 

@@ -4,6 +4,14 @@
 
 **Sprints 6 a 9 implementadas, Sprint 10 parcial** (branch `feat/security-and-ci`, aguardando revisão). Código e testes automatizados prontos; **falta a validação de ponta a ponta com o Gemini e o Supabase reais** (ver [RELATORIO.md](RELATORIO.md)). Guia do que fazer agora: **[PROXIMOS-PASSOS.md](PROXIMOS-PASSOS.md)**.
 
+## Redesign da plataforma de estudo (dezembro/2026)
+
+Branch `feat/redesign-study-platform`, a partir do mockup aprovado. Auditoria e resultado em [AUDITORIA.md](AUDITORIA.md).
+
+- API (aditiva, sem migration): `GET /sources`, `GET /materials`, agenda de revisão dos flashcards (`nextReviewAt`), dashboard com alvos navegáveis, desempenho por caderno e pendências por baralho; links de vídeo recusados com mensagem clara.
+- Web: novo design system (Geist, tokens do mockup) aplicado a todas as páginas; caderno virou ambiente de estudo (fontes + tutor + ferramentas); novas páginas Biblioteca e Resumos e guias; flashcards com virada 3D e atalhos; simulados com uma questão por vez e comparação com a tentativa anterior; configurações em abas com redefinição de senha.
+- Qualidade: `npm run check` verde; verificação visual em 1440/1024/768/390 px.
+
 ## Roadmap
 
 | Sprint | Tema                        | Meta            | Status                                                        |

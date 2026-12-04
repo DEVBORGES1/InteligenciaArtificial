@@ -34,7 +34,7 @@ const PDF: SourceDto = {
   updatedAt: '2026-12-01T10:00:00.000Z',
 };
 
-function setup(sources: SourceDto[] = [PDF], path = '/cadernos/nb-1/tutor') {
+function setup(sources: SourceDto[] = [PDF], path = '/cadernos/nb-1') {
   const api = createFakeNotebooksApi([NOTEBOOK], sources);
   vi.stubGlobal('fetch', api.fetchMock);
   return { api, ...renderApp({ path }) };
@@ -42,29 +42,28 @@ function setup(sources: SourceDto[] = [PDF], path = '/cadernos/nb-1/tutor') {
 
 async function startConversation(
   user: ReturnType<typeof setup>['user'],
-  mode: 'Chat' | 'Professor' = 'Chat',
+  mode: 'Chat' | 'Modo professor' = 'Chat',
 ) {
-  await user.click(await screen.findByRole('radio', { name: mode }));
-  await user.click(screen.getByRole('button', { name: 'Nova conversa' }));
-  return screen.findByRole('region', { name: 'Conversa com o tutor' });
+  const tutor = await screen.findByRole('region', { name: 'Tutor' });
+  await within(tutor).findByText('Escolha ou comece uma conversa');
+  await user.click(within(tutor).getByRole('button', { name: mode }));
+  await within(tutor).findByText(
+    mode === 'Chat' ? 'Pergunte aos seus materiais' : 'Aula particular',
+  );
+  return tutor;
 }
 
 describe('tutor', () => {
-  it('opens from the notebook page', async () => {
-    const { user, router } = setup([PDF], '/cadernos/nb-1');
-
-    await user.click(await screen.findByRole('link', { name: 'Abrir tutor' }));
-
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Tutor de IA' }),
-    ).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/cadernos/nb-1/tutor');
+  it('keeps the old tutor address working', async () => {
+    const { router } = setup([PDF], '/cadernos/nb-1/tutor');
+    expect(await screen.findByRole('region', { name: 'Tutor' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/cadernos/nb-1');
   });
 
   it('answers a question with cited sources and titles the conversation', async () => {
     const { user, router } = setup();
     const chat = await startConversation(user);
-    expect(router.state.location.search).toMatch(/^\?c=conv-/);
+    await waitFor(() => expect(router.state.location.search).toMatch(/^\?c=conv-/));
 
     await user.type(within(chat).getByLabelText('Sua pergunta'), 'Quais são as fases da mitose?');
     await user.keyboard('{Enter}');
@@ -77,18 +76,24 @@ describe('tutor', () => {
 
     // The [1] marker opens the citation with the quoted passage.
     await user.click(within(chat).getByRole('button', { name: 'Ver fonte 1' }));
-    expect(within(sources).getByText('Trecho citado de Mitose.pdf.')).toBeVisible();
+    expect(within(sources).getByText(/Trecho citado de Mitose\.pdf\./)).toBeVisible();
 
-    const list = screen.getByRole('list', { name: 'Conversas' });
-    expect(within(list).getByText('Quais são as fases da mitose?')).toBeInTheDocument();
+    // The conversation gets its title from the first question.
+    await user.click(
+      within(chat).getByRole('button', {
+        name: 'Trocar conversa: Quais são as fases da mitose?',
+      }),
+    );
+    const picker = within(chat).getByRole('dialog', { name: 'Conversas' });
+    expect(within(picker).getByText('Histórico')).toBeInTheDocument();
   });
 
   it('creates a conversation in teacher mode', async () => {
     const { user, api } = setup();
-    const chat = await startConversation(user, 'Professor');
+    const chat = await startConversation(user, 'Modo professor');
 
-    expect(within(chat).getByText('Modo professor')).toBeInTheDocument();
-    expect(await within(chat).findByText('Aula particular')).toBeInTheDocument();
+    expect(within(chat).getByText('Professor')).toBeInTheDocument();
+    expect(within(chat).getByText('Aula particular')).toBeInTheDocument();
     expect(api.conversations[0]!.mode).toBe('teacher');
   });
 
@@ -117,12 +122,26 @@ describe('tutor', () => {
     expect(box).toHaveValue('pergunta com falha');
   });
 
-  it('limits the answer to the selected sources', async () => {
+  it('creates a chat conversation when asking without choosing a mode', async () => {
+    const { user, api } = setup();
+    const tutor = await screen.findByRole('region', { name: 'Tutor' });
+    await within(tutor).findByText('Escolha ou comece uma conversa');
+
+    await user.type(within(tutor).getByLabelText('Sua pergunta'), 'Quais são as fases da mitose?');
+    await user.keyboard('{Enter}');
+
+    await within(tutor).findByRole('list', { name: 'Fontes citadas' });
+    expect(api.conversations).toHaveLength(1);
+    expect(api.conversations[0]!.mode).toBe('chat');
+  });
+
+  it('limits the answer to the sources checked in the panel', async () => {
     const slides: SourceDto = { ...PDF, id: 'src-pptx', title: 'Aula.pptx', type: 'pptx' };
     const { user, api } = setup([PDF, slides]);
     const chat = await startConversation(user);
 
-    await user.click(within(chat).getByRole('button', { name: 'Aula.pptx' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Usar Mitose.pdf no tutor' }));
+    expect(within(chat).getByText('Usando 1 de 2 fontes')).toBeInTheDocument();
     await user.type(within(chat).getByLabelText('Sua pergunta'), 'núcleo celular');
     await user.keyboard('{Enter}');
     await within(chat).findByRole('list', { name: 'Fontes citadas' });
@@ -136,12 +155,29 @@ describe('tutor', () => {
     });
   });
 
+  it('asks to check a source when all are unchecked', async () => {
+    const { user, api } = setup();
+    const chat = await startConversation(user);
+
+    await user.click(screen.getByRole('checkbox', { name: 'Usar Mitose.pdf no tutor' }));
+    await user.type(within(chat).getByLabelText('Sua pergunta'), 'núcleo celular');
+    await user.keyboard('{Enter}');
+
+    expect(within(chat).getByRole('alert')).toHaveTextContent('Marque ao menos uma fonte');
+    expect(
+      api.fetchMock.mock.calls.some(
+        ([url, init]) => String(url).endsWith('/messages') && init?.method === 'POST',
+      ),
+    ).toBe(false);
+  });
+
   it('deletes a conversation', async () => {
     const { user, api } = setup();
-    await startConversation(user);
-    const list = await screen.findByRole('list', { name: 'Conversas' });
+    const chat = await startConversation(user);
 
-    await user.click(within(list).getByRole('button', { name: /Excluir conversa/ }));
+    await user.click(within(chat).getByRole('button', { name: 'Trocar conversa: Nova conversa' }));
+    const picker = within(chat).getByRole('dialog', { name: 'Conversas' });
+    await user.click(within(picker).getByRole('button', { name: /Excluir conversa/ }));
     await user.click(
       within(screen.getByRole('dialog', { name: 'Excluir conversa?' })).getByRole('button', {
         name: 'Excluir conversa',
@@ -149,12 +185,18 @@ describe('tutor', () => {
     );
 
     await waitFor(() => expect(api.conversations).toHaveLength(0));
-    expect(await screen.findByText('Escolha ou comece uma conversa')).toBeInTheDocument();
+    expect(await within(chat).findByText('Escolha ou comece uma conversa')).toBeInTheDocument();
   });
 
   it('asks for sources before the tutor can be used', async () => {
-    setup([{ ...PDF, embeddedCount: 0 }]);
-    expect(await screen.findByText('O tutor ainda não tem o que ler')).toBeInTheDocument();
+    const { user } = setup([{ ...PDF, embeddedCount: 0 }]);
+    const tutor = await screen.findByRole('region', { name: 'Tutor' });
+    expect(await within(tutor).findByText(/O tutor ainda não tem o que ler/)).toBeInTheDocument();
+    expect(within(tutor).getByText('Nenhuma fonte pronta ainda')).toBeInTheDocument();
+
+    await user.type(within(tutor).getByLabelText('Sua pergunta'), 'pergunta');
+    await user.keyboard('{Enter}');
+    expect(within(tutor).getByRole('alert')).toHaveTextContent('Adicione uma fonte');
   });
 });
 

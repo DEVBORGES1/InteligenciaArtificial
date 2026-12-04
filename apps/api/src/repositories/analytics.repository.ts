@@ -17,25 +17,25 @@ export const analyticsRepository = {
   async loadRecords(db: DbClient): Promise<Records> {
     const [notebooks, sources, materials, conversations, flashcards, quizzes, attempts, answers] =
       await Promise.all([
-        db.from('notebooks').select('id, title'),
+        db.from('notebooks').select('id, title, created_at'),
         db
           .from('sources')
-          .select('id, notebook_id, title, created_at')
+          .select('id, notebook_id, title, type, created_at')
           .order('created_at', { ascending: false })
           .limit(LIMITS.recent),
         db
           .from('study_materials')
-          .select('id, notebook_id, title, created_at')
+          .select('id, notebook_id, title, type, created_at')
           .order('created_at', { ascending: false })
           .limit(LIMITS.recent),
         db
           .from('conversations')
-          .select('id, notebook_id, created_at')
-          .order('created_at', { ascending: false })
+          .select('id, notebook_id, title, mode, created_at, updated_at')
+          .order('updated_at', { ascending: false })
           .limit(LIMITS.recent),
         db
           .from('flashcards')
-          .select('id, notebook_id, review_count, last_reviewed_at, created_at')
+          .select('id, notebook_id, difficulty, review_count, last_reviewed_at, created_at')
           .order('created_at', { ascending: false })
           .limit(LIMITS.flashcards),
         db.from('quizzes').select('id, notebook_id, title'),
@@ -57,27 +57,37 @@ export const analyticsRepository = {
     }[];
 
     return {
-      notebooks: unwrap(notebooks).map((row) => ({ id: row.id, title: row.title })),
+      notebooks: unwrap(notebooks).map((row) => ({
+        id: row.id,
+        title: row.title,
+        createdAt: row.created_at,
+      })),
       sources: unwrap(sources).map((row) => ({
         id: row.id,
         notebookId: row.notebook_id,
         title: row.title,
+        type: row.type,
         createdAt: row.created_at,
       })),
       materials: unwrap(materials).map((row) => ({
         id: row.id,
         notebookId: row.notebook_id,
         title: row.title,
+        type: row.type,
         createdAt: row.created_at,
       })),
       conversations: unwrap(conversations).map((row) => ({
         id: row.id,
         notebookId: row.notebook_id,
+        title: row.title,
+        mode: row.mode === 'teacher' ? ('teacher' as const) : ('chat' as const),
         createdAt: row.created_at,
+        updatedAt: row.updated_at,
       })),
       flashcards: unwrap(flashcards).map((row) => ({
         id: row.id,
         notebookId: row.notebook_id,
+        difficulty: row.difficulty,
         reviewCount: row.review_count,
         lastReviewedAt: row.last_reviewed_at,
         createdAt: row.created_at,

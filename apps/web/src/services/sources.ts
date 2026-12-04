@@ -24,6 +24,8 @@ export interface SourceDto {
 }
 
 export const sourcesApi = {
+  /** Sources of every notebook of the user (library "Todas as fontes"). */
+  listAll: () => apiRequest<SourceDto[]>('/sources'),
   list: (notebookId: string) => apiRequest<SourceDto[]>(`/notebooks/${notebookId}/sources`),
   /**
    * Envio direto ao Storage (a API na Vercel não recebe corpos grandes):

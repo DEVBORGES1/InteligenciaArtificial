@@ -22,6 +22,10 @@ export const listMaterials: RequestHandler = async (req, res) => {
   res.json({ data: await studyService.listMaterials(context(req), id) });
 };
 
+export const listAllMaterials: RequestHandler = async (req, res) => {
+  res.json({ data: await studyService.listAllMaterials(context(req)) });
+};
+
 export const generateMaterial: RequestHandler = async (req, res) => {
   const { id } = notebookParamsSchema.parse(req.params);
   const input = generateMaterialSchema.parse(req.body ?? {});

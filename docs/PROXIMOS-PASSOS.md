@@ -36,9 +36,9 @@ Node 22.19+ (`node -v`). Commits sem coautoria de IA: confira `git config user.n
 
 `npm run dev` (API :3333, web :5173). Com 1 caderno e 1 PDF já "Pronta" (as fontes antigas sem índice precisam de **Reprocessar**):
 
-1. **Materiais:** no caderno, gerar _Resumo geral_, _Glossário_ e _Resumo por tópico_ (com um tópico que exista no PDF e outro que não exista). Conferir: texto em português, marcadores `[n]` clicáveis mostrando o trecho certo, tópico inexistente dá mensagem clara. Gerações levam de ~20 s a 2,5 min.
-2. **Flashcards:** `/cadernos/:id/flashcards` → gerar 10; ver origem (fonte e página); editar; estudar (virar, avaliar); excluir. Conferir que não há cartões repetidos ou sem sentido.
-3. **Simulado:** `/simulados` → gerar 5 questões; abrir; responder; enviar. Conferir: nota correta, gabarito e explicação só aparecem depois do envio, a posição da alternativa correta varia, o histórico reabre o resultado. No DevTools, a resposta de `GET /quizzes/:id` **não** pode conter `correct`/`explanation`.
+1. **Materiais:** no caderno, painel **Ferramentas** → gerar _Resumo geral_, _Glossário_ e _Resumo por tópico_ (com um tópico que exista no PDF e outro que não exista). Conferir: texto em português, marcadores `[n]` clicáveis mostrando o trecho certo, tópico inexistente dá mensagem clara. Gerações levam de ~20 s a 2,5 min.
+2. **Flashcards:** `/flashcards` → **Gerar flashcards** (ou pelo painel Ferramentas do caderno) → gerar 10; estudar (virar com Espaço, avaliar com 1/2/3); na **Lista**, ver origem (fonte e página), editar e excluir. Conferir que não há cartões repetidos ou sem sentido.
+3. **Simulado:** `/simulados` → **Criar simulado** com 5 questões; abrir; responder; enviar. Conferir: nota correta, gabarito e explicação só aparecem depois do envio, a posição da alternativa correta varia, o histórico reabre o resultado. No DevTools, a resposta de `GET /quizzes/:id` **não** pode conter `correct`/`explanation`.
 4. **Isolamento:** com um segundo usuário, `GET /quizzes/:id` e `GET /attempts/:id` de outro devem dar 404.
 5. **Desempenho:** depois de 2 simulados, `/desempenho` mostra o gráfico de evolução, os assuntos e as recomendações; `/historico` e o dashboard mostram as atividades.
 6. **Erros:** com `GEMINI_API_KEY` vazia, as gerações devem responder 503 com mensagem amigável (nada de stack ou texto do provedor).

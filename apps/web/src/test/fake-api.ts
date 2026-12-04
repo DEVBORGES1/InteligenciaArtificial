@@ -194,10 +194,28 @@ export function createFakeNotebooksApi(
       return json(201, { data: created });
     }
 
+    if (/\/v1\/materials$/.test(url.pathname) && method === 'GET') {
+      return json(200, {
+        data: materials.map(({ content, ...rest }) => ({
+          ...rest,
+          sectionCount: content.sections.length,
+        })),
+      });
+    }
+
     const materialItem = /\/materials\/([^/]+)$/.exec(url.pathname);
-    if (materialItem && method === 'DELETE') {
-      materials = materials.filter((m) => m.id !== materialItem[1]);
-      return json(204, null);
+    if (materialItem) {
+      const material = materials.find((m) => m.id === materialItem[1]);
+      if (!material) return notFound('Material');
+      if (method === 'DELETE') {
+        materials = materials.filter((m) => m.id !== materialItem[1]);
+        return json(204, null);
+      }
+      return json(200, { data: material });
+    }
+
+    if (/\/v1\/sources$/.test(url.pathname) && method === 'GET') {
+      return json(200, { data: sources });
     }
 
     const flashcardsList = /\/notebooks\/([^/]+)\/flashcards(\/generate)?$/.exec(url.pathname);
@@ -218,6 +236,7 @@ export function createFakeNotebooksApi(
         ],
         reviewCount: 0,
         lastReviewedAt: null,
+        nextReviewAt: null,
         createdAt: now(),
       }));
       flashcards = [...flashcards, ...created];
@@ -238,6 +257,8 @@ export function createFakeNotebooksApi(
             ...card,
             reviewCount: card.reviewCount + 1,
             lastReviewedAt: now(),
+            // Reviewed cards are due again days later (the real schedule is in the API).
+            nextReviewAt: '2026-12-09T12:00:00.000Z',
             difficulty: body.rating ?? card.difficulty,
           }
         : { ...card, ...body };
@@ -258,40 +279,124 @@ export function createFakeNotebooksApi(
     }));
 
     if (/\/dashboard$/.test(url.pathname)) {
+      const titleOf = (id: string) => notebooks.find((nb) => nb.id === id)?.title ?? '';
       const deckIds = [...new Set(flashcards.map((card) => card.notebookId))];
+      const quizOf = (quizId: string) => quizzes.find((quiz) => quiz.id === quizId);
+      const answered = attempts.flatMap((attempt) => {
+        const quiz = quizOf(attempt.quizId);
+        return quiz
+          ? attempt.answers.map((answer) => ({ ...answer, notebookId: quiz.notebookId }))
+          : [];
+      });
+      const perNotebook = [...new Set(answered.map((answer) => answer.notebookId))].map(
+        (notebookId) => {
+          const mine = answered.filter((answer) => answer.notebookId === notebookId);
+          return {
+            notebookId,
+            notebookTitle: titleOf(notebookId),
+            answered: mine.length,
+            correct: mine.filter((answer) => answer.isCorrect).length,
+            attempts: attempts.filter(
+              (attempt) => quizOf(attempt.quizId)?.notebookId === notebookId,
+            ).length,
+          };
+        },
+      );
       return json(200, {
         data: {
           flashcardDecks: deckIds.map((notebookId) => {
             const cards = flashcards.filter((card) => card.notebookId === notebookId);
             return {
               notebookId,
-              notebookTitle: notebooks.find((nb) => nb.id === notebookId)?.title ?? '',
+              notebookTitle: titleOf(notebookId),
               cardCount: cards.length,
               reviewedCount: cards.filter((card) => card.reviewCount > 0).length,
+              dueCount: cards.filter((card) => card.nextReviewAt === null).length,
               lastReviewedAt: null,
             };
           }),
-          topics: attempts.length
-            ? [{ topic: 'Mitose', notebookTitle: 'Citologia', answered: 4, correct: 1 }]
-            : [],
+          topics: perNotebook.map((item) => ({
+            topic: 'Mitose',
+            notebookId: item.notebookId,
+            notebookTitle: item.notebookTitle,
+            answered: item.answered,
+            correct: item.correct,
+          })),
+          notebookPerformance: perNotebook,
           evolution: [...attempts].reverse().map((a) => ({
             attemptId: a.id,
-            quizTitle: 'Simulado de mitose',
+            quizId: a.quizId,
+            quizTitle: quizOf(a.quizId)?.title ?? 'Simulado',
+            score: a.score,
+            totalQuestions: a.totalQuestions,
             percentage: a.percentage,
             submittedAt: a.submittedAt,
           })),
-          activities: attempts.map((a) => ({
-            id: `attempt-${a.id}`,
-            kind: 'quiz_completed',
-            title: `Simulado concluído: ${a.score}/${a.totalQuestions}`,
-            notebookTitle: 'Citologia',
-            occurredAt: a.submittedAt,
-          })),
-          quizzes,
+          activities: [
+            ...attempts.map((a) => ({
+              id: `attempt-${a.id}`,
+              kind: 'quiz_completed',
+              title: `Simulado concluído: ${quizOf(a.quizId)?.title ?? 'Simulado'}`,
+              notebookId: quizOf(a.quizId)?.notebookId ?? null,
+              notebookTitle: titleOf(quizOf(a.quizId)?.notebookId ?? ''),
+              occurredAt: a.submittedAt,
+              target: { type: 'attempt', id: a.id, quizId: a.quizId },
+              result: `${a.score}/${a.totalQuestions} · ${Math.round(a.percentage)}%`,
+            })),
+            ...notebooks.map((nb) => ({
+              id: `notebook-${nb.id}`,
+              kind: 'notebook_created',
+              title: `Caderno criado: ${nb.title}`,
+              notebookId: nb.id,
+              notebookTitle: nb.title,
+              occurredAt: nb.createdAt,
+              target: { type: 'notebook', id: nb.id },
+              result: null,
+            })),
+          ].toSorted((x, y) => y.occurredAt.localeCompare(x.occurredAt)),
+          recent: {
+            conversation: conversations[0]
+              ? {
+                  id: conversations[0].id,
+                  notebookId: conversations[0].notebookId,
+                  title: conversations[0].title,
+                  mode: conversations[0].mode,
+                  updatedAt: conversations[0].updatedAt,
+                }
+              : null,
+            material: materials[0]
+              ? {
+                  id: materials[0].id,
+                  notebookId: materials[0].notebookId,
+                  title: materials[0].title,
+                  type: materials[0].type,
+                  createdAt: materials[0].createdAt,
+                }
+              : null,
+          },
+          quizzes: quizzes.map((quiz) => {
+            const mine = attempts.filter((attempt) => attempt.quizId === quiz.id);
+            return {
+              ...quiz,
+              attemptCount: mine.length,
+              bestScore: mine.length ? Math.max(...mine.map((a) => a.percentage)) : null,
+            };
+          }),
         },
       });
     }
-    if (/\/quizzes$/.test(url.pathname) && method === 'GET') return json(200, { data: quizzes });
+    if (/\/quizzes$/.test(url.pathname) && method === 'GET') {
+      return json(200, {
+        data: quizzes.map((quiz) => {
+          const mine = attempts.filter((attempt) => attempt.quizId === quiz.id);
+          return {
+            ...quiz,
+            attemptCount: mine.length,
+            bestScore: mine.length ? Math.max(...mine.map((attempt) => attempt.percentage)) : null,
+          };
+        }),
+      });
+    }
     const notebookQuizzes = /\/notebooks\/([^/]+)\/quizzes$/.exec(url.pathname);
     if (notebookQuizzes) {
       const notebook = notebooks.find((nb) => nb.id === notebookQuizzes[1]);
@@ -447,6 +552,9 @@ export function createFakeNotebooksApi(
           originalUrl: body.url,
         });
         sources = [created, ...sources];
+        notebooks = notebooks.map((nb) =>
+          nb.id === notebookId ? { ...nb, sourceCount: nb.sourceCount + 1 } : nb,
+        );
         return json(201, { data: created });
       }
       return json(400, { error: { code: 'BAD_REQUEST', message: 'Use o envio direto.' } });

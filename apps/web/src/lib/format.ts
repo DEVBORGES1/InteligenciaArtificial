@@ -48,3 +48,10 @@ export function formatLocation(ref: {
   if (ref.slideNumber !== null) return `slide ${ref.slideNumber}`;
   return null;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Created in the last 24 hours (shows the "Novo" badge). */
+export function isNew(iso: string, now: number = Date.now()): boolean {
+  return now - new Date(iso).getTime() < DAY_MS;
+}

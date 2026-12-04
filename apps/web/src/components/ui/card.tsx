@@ -10,7 +10,7 @@ export function Card({ className, ...props }: ComponentProps<'div'>) {
   );
 }
 
-/** Section card with a title row (title, optional description and trailing actions). */
+/** Section panel with a title row (title, optional hint and trailing action). */
 export function SectionCard({
   title,
   description,
@@ -27,22 +27,38 @@ export function SectionCard({
   titleId?: string;
 }) {
   return (
-    <Card className={cn('flex flex-col p-5', className)}>
-      <section aria-labelledby={titleId} className="flex flex-1 flex-col">
-        <header className="mb-4 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2
-              id={titleId}
-              className="text-base font-semibold [&>.badge]:ml-2 [&>.badge]:align-[2px]"
-            >
-              {title}
-            </h2>
-            {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
-          </div>
-          {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-        </header>
-        <div className="flex flex-1 flex-col">{children}</div>
-      </section>
-    </Card>
+    <section
+      aria-labelledby={titleId}
+      className={cn(
+        'flex min-w-0 flex-col rounded-(--radius-card) border border-[#262626] bg-inset p-[18px]',
+        className,
+      )}
+    >
+      <header className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2
+          id={titleId}
+          className="text-[14.5px] font-semibold tracking-[-0.01em] [&>.badge]:ml-2 [&>.badge]:align-[2px]"
+        >
+          {title}
+        </h2>
+        {description && <p className="text-xs text-subtle">{description}</p>}
+        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      </header>
+      <div className="flex flex-1 flex-col">{children}</div>
+    </section>
+  );
+}
+
+/** Text-only link-like action placed in section headers ("Ver todos →"). */
+export function SectionLink({ className, ...props }: ComponentProps<'button'>) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        'inline-flex items-center gap-1 text-[12.5px] text-[#a1a1a1] transition-colors hover:text-fg [&_svg]:size-[13px]',
+        className,
+      )}
+      {...props}
+    />
   );
 }

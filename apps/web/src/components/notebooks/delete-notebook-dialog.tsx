@@ -1,9 +1,10 @@
+import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useNotebooks } from '@/hooks/use-notebooks';
 import { useToast } from '@/hooks/use-toast';
 import type { NotebookSummary } from '@/types/domain';
-import { notebookPath, ROUTES } from '../layout/nav-items';
+import { libraryPath } from '../layout/nav-items';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { FormError } from '../ui/text-field';
@@ -29,8 +30,8 @@ export function DeleteNotebookDialog({
     setError(null);
     try {
       await remove(notebook.id);
-      if (location.pathname === notebookPath(notebook.id)) {
-        navigate(ROUTES.materials, { replace: true });
+      if (location.pathname.startsWith(`/cadernos/${notebook.id}`)) {
+        navigate(libraryPath('cadernos'), { replace: true });
       }
       showToast({ title: 'Caderno excluído', description: notebook.title, variant: 'success' });
       onClose();
@@ -44,25 +45,26 @@ export function DeleteNotebookDialog({
     <Dialog
       open={notebook !== null}
       onClose={onClose}
+      size="sm"
+      tone="danger"
+      icon={Trash2}
       title="Excluir caderno?"
-      description={
-        <>
-          <strong className="text-fg">{notebook?.title}</strong> e tudo o que pertence a ele (fontes
-          e arquivos enviados, conversas, flashcards e simulados) serão excluídos. Esta ação não
-          pode ser desfeita.
-        </>
-      }
+      description="Esta ação não pode ser desfeita."
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={deleting}>
             Cancelar
           </Button>
-          <Button variant="danger" onClick={handleDelete} disabled={deleting}>
+          <Button onClick={handleDelete} disabled={deleting}>
             {deleting ? 'Excluindo…' : 'Excluir caderno'}
           </Button>
         </>
       }
     >
+      <p className="text-[13.5px] leading-relaxed text-dim">
+        <strong className="text-fg">{notebook?.title}</strong> e tudo o que pertence a ele (fontes e
+        arquivos enviados, conversas, flashcards e simulados) serão excluídos.
+      </p>
       <FormError message={error} />
     </Dialog>
   );

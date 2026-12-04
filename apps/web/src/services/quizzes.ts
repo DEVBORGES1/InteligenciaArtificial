@@ -69,6 +69,8 @@ export interface GenerateQuizInput {
   count: number;
   difficulty: QuizDifficulty;
   topic?: string;
+  /** Limits the questions to these sources (default: every ready source). */
+  sourceIds?: string[];
 }
 
 export const quizzesApi = {
