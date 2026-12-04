@@ -113,3 +113,11 @@ export function groundedLocations(
   }
   return found;
 }
+
+/** Removes leftover [T#] passage markers from text that has no reference list. */
+export function stripPassageMarkers(text: string): string {
+  return text
+    .replace(/\s*(?:\[T\d+\])+/g, '')
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .trim();
+}
