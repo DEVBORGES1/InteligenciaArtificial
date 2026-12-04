@@ -178,10 +178,10 @@ Verificação de ponta a ponta no JVProject com o Gemini real: respostas correta
 - Calibrar `RAG_MIN_SIMILARITY` com materiais reais (amostra atual é pequena)
 - PDFs escaneados (sem texto) não são suportados: exigiriam OCR
 - Fila em memória assume uma única instância da API (ver ARCHITECTURE §5)
-- Perfil editável (nome/avatar) — ainda não há tela; o nome vem do cadastro
-- Validação de ponta a ponta das Sprints 6 a 8 com Gemini e Supabase reais (ver PROXIMOS-PASSOS.md)
+- Avatar do perfil (o nome já é editável em Configurações)
+- Validar flashcards com o Gemini real (o resto das Sprints 6 a 8 foi validado em 04/12/2026; ver AUDITORIA.md)
 - Gerações (resumo, flashcards, simulado) seguram a requisição até ~2,5 min; mover para fila/streaming se isso incomodar
-- Sprint 10: SMTP próprio, dados de demonstração, deploy da API, roteiro de apresentação
+- Sprint 10: SMTP próprio e ensaio da apresentação (deploy e roteiro de demonstração já existem)
 
 ## Problemas conhecidos
 
