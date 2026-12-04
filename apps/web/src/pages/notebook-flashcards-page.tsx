@@ -14,6 +14,7 @@ import { FormError } from '@/components/ui/text-field';
 import { useNotebooks } from '@/hooks/use-notebooks';
 import { useToast } from '@/hooks/use-toast';
 import { formatLocation, plural } from '@/lib/format';
+import { dueCards } from '@/lib/spaced-repetition';
 import { DIFFICULTY_LABEL, studyApi, type Difficulty, type FlashcardDto } from '@/services/study';
 import { NotFoundPage } from './not-found-page';
 
@@ -42,7 +43,7 @@ function Deck({ notebookId, title }: { notebookId: string; title: string }) {
   const [topic, setTopic] = useState('');
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [studying, setStudying] = useState(false);
+  const [studying, setStudying] = useState<'due' | 'all' | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -103,9 +104,15 @@ function Deck({ notebookId, title }: { notebookId: string; title: string }) {
         description="Cartões gerados a partir das fontes deste caderno, com a origem de cada um."
         actions={
           cards && cards.length > 0 ? (
-            <Button onClick={() => setStudying((value) => !value)}>
-              <Layers /> {studying ? 'Ver lista' : 'Estudar'}
-            </Button>
+            studying ? (
+              <Button onClick={() => setStudying(null)}>
+                <Layers /> Ver lista
+              </Button>
+            ) : (
+              <Button onClick={() => setStudying('due')}>
+                <Layers /> Estudar ({dueCards(cards).length} para revisar)
+              </Button>
+            )
           ) : null
         }
       />
@@ -170,7 +177,13 @@ function Deck({ notebookId, title }: { notebookId: string; title: string }) {
           }
         />
       ) : studying ? (
-        <StudyMode cards={cards} onReviewed={replace} />
+        <StudyMode
+          key={studying}
+          cards={cards}
+          all={studying === 'all'}
+          onReviewed={replace}
+          onReviewAll={() => setStudying('all')}
+        />
       ) : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {cards.map((card) => (
@@ -296,23 +309,41 @@ function CardItem({
 
 function StudyMode({
   cards,
+  all,
   onReviewed,
+  onReviewAll,
 }: {
   cards: FlashcardDto[];
+  all: boolean;
   onReviewed: (card: FlashcardDto) => void;
+  onReviewAll: () => void;
 }) {
+  // Fixed when the session starts, so rating a card does not reshuffle the queue.
+  const [queue] = useState(() => (all ? cards : dueCards(cards)));
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const card = cards[index];
+  const card = queue[index];
 
   if (!card) {
     return (
       <EmptyState
         icon={Layers}
-        title="Revisão concluída"
-        description="Você passou por todos os cartões."
-        action={<Button onClick={() => setIndex(0)}>Recomeçar</Button>}
+        title={queue.length === 0 ? 'Nada para revisar agora' : 'Revisão concluída'}
+        description={
+          queue.length === 0
+            ? 'Todos os cartões estão em dia. Volte mais tarde ou revise tudo mesmo assim.'
+            : 'Você passou por todos os cartões desta sessão.'
+        }
+        action={
+          all ? (
+            <Button onClick={() => setIndex(0)}>Recomeçar</Button>
+          ) : (
+            <Button variant="secondary" onClick={onReviewAll}>
+              Revisar todos os cartões
+            </Button>
+          )
+        }
       />
     );
   }
@@ -332,7 +363,7 @@ function StudyMode({
   return (
     <Card className="mx-auto flex max-w-xl flex-col gap-4 p-6" aria-label="Revisão de flashcards">
       <p className="text-sm text-muted" role="status">
-        Cartão {index + 1} de {cards.length}
+        Cartão {index + 1} de {queue.length}
       </p>
       <p className="text-lg font-medium">{card.front}</p>
       {revealed ? (

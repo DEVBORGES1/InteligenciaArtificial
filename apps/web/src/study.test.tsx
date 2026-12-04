@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NotebookDto } from './services/notebooks';
 import type { SourceDto } from './services/sources';
 import { createFakeNotebooksApi } from './test/fake-api';
@@ -41,6 +41,8 @@ function setup(path: string, sources: SourceDto[] = [PDF]) {
 }
 
 describe('study materials', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('generates a summary and shows the cited source', async () => {
     const { user } = setup('/cadernos/nb-1');
 
@@ -96,6 +98,8 @@ describe('flashcards', () => {
   });
 
   it('generates, studies, edits and deletes cards', async () => {
+    // The fake API stamps reviews at 2026-12-02 12:00; freeze "now" right after it.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-02T12:30:00Z') });
     const { user, api } = setup('/cadernos/nb-1/flashcards');
 
     await user.click(await screen.findByRole('button', { name: 'Gerar' }));
@@ -109,7 +113,7 @@ describe('flashcards', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(await screen.findByText('Nova frente')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Estudar' }));
+    await user.click(screen.getByRole('button', { name: /^Estudar/ }));
     expect(screen.getByText('Cartão 1 de 2')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Mostrar resposta' }));
     await user.click(screen.getByRole('button', { name: 'Difícil' }));
@@ -118,6 +122,13 @@ describe('flashcards', () => {
     await user.click(screen.getByRole('button', { name: 'Mostrar resposta' }));
     await user.click(screen.getByRole('button', { name: 'Fácil' }));
     expect(await screen.findByText('Revisão concluída')).toBeInTheDocument();
+
+    // Just reviewed (and rated hard/easy): nothing is due now, but everything can be revisited.
+    await user.click(screen.getByRole('button', { name: 'Ver lista' }));
+    await user.click(screen.getByRole('button', { name: /^Estudar \(0 para revisar\)/ }));
+    expect(await screen.findByText('Nada para revisar agora')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Revisar todos os cartões' }));
+    expect(screen.getByText('Cartão 1 de 2')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Ver lista' }));
     await user.click(screen.getByRole('button', { name: 'Excluir cartão: Pergunta 2?' }));
