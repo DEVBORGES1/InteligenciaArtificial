@@ -1,3 +1,4 @@
+import { FolderPlus, Pencil } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useNotebooks } from '@/hooks/use-notebooks';
 import { useToast } from '@/hooks/use-toast';
@@ -42,7 +43,7 @@ export function NotebookFormDialog({
     try {
       if (notebook) {
         await update(notebook.id, input);
-        showToast({ title: 'Caderno atualizado', variant: 'success' });
+        showToast({ title: 'Alterações salvas', description: input.title, variant: 'success' });
       } else {
         await create(input);
         showToast({ title: 'Caderno criado', description: input.title, variant: 'success' });
@@ -58,32 +59,40 @@ export function NotebookFormDialog({
     <Dialog
       open={open}
       onClose={onClose}
+      size="md"
+      icon={editing ? Pencil : FolderPlus}
       title={editing ? 'Editar caderno' : 'Novo caderno'}
-      description="Um caderno reúne as fontes de estudo de um mesmo assunto."
+      description={
+        editing
+          ? 'Atualize o título e a descrição.'
+          : 'Reúna fontes sobre um assunto e estude com a IA.'
+      }
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={submitting}>
             Cancelar
           </Button>
           <Button type="submit" form={formId} disabled={submitting}>
-            {submitting ? 'Salvando…' : editing ? 'Salvar' : 'Criar caderno'}
+            {submitting ? 'Salvando…' : editing ? 'Salvar alterações' : 'Criar caderno'}
           </Button>
         </>
       }
     >
-      <form id={formId} onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form id={formId} onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
         <FormError message={formError} />
         <TextField
           label="Título"
           name="title"
           maxLength={200}
-          placeholder="Ex.: Biologia celular"
+          placeholder="Ex.: Cálculo I"
+          autoFocus
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           error={titleError}
         />
         <TextAreaField
-          label="Descrição (opcional)"
+          label="Descrição"
+          optional
           name="description"
           maxLength={2000}
           placeholder="Sobre o que é este caderno?"

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { createDemoRecords } from './demo-data';
 import { formatPercent, plural } from './format';
+import { groupOf } from './activity';
+import { isNew } from './format';
+import { usageLabel } from './source-usage';
 import {
   buildWorkspace,
   computeStats,
@@ -8,6 +11,7 @@ import {
   filterNotebooks,
   recordsFromNotebooks,
   topicsNeedingReview,
+  weakTopics,
 } from './workspace';
 
 describe('computeStats', () => {
@@ -16,6 +20,7 @@ describe('computeStats', () => {
       notebooks: 0,
       sources: 0,
       flashcards: 0,
+      dueFlashcards: 0,
       quizzesTaken: 0,
       questionsAnswered: 0,
       accuracy: null,
@@ -43,12 +48,44 @@ describe('computeStats', () => {
 describe('topicsNeedingReview', () => {
   it('orders topics by lowest accuracy and skips unanswered ones', () => {
     const topics = topicsNeedingReview([
-      { topic: 'A', notebookTitle: 'N', answered: 10, correct: 9 },
-      { topic: 'B', notebookTitle: 'N', answered: 4, correct: 1 },
-      { topic: 'C', notebookTitle: 'N', answered: 0, correct: 0 },
-      { topic: 'D', notebookTitle: 'N', answered: 2, correct: 1 },
+      { topic: 'A', notebookId: 'n', notebookTitle: 'N', answered: 10, correct: 9 },
+      { topic: 'B', notebookId: 'n', notebookTitle: 'N', answered: 4, correct: 1 },
+      { topic: 'C', notebookId: 'n', notebookTitle: 'N', answered: 0, correct: 0 },
+      { topic: 'D', notebookId: 'n', notebookTitle: 'N', answered: 2, correct: 1 },
     ]);
     expect(topics.map((t) => t.topic)).toEqual(['B', 'D', 'A']);
+  });
+
+  it('keeps only topics below the 70% target as weak', () => {
+    const weak = weakTopics([
+      { topic: 'A', notebookId: 'n', notebookTitle: 'N', answered: 10, correct: 7 },
+      { topic: 'B', notebookId: 'n', notebookTitle: 'N', answered: 10, correct: 6 },
+    ]);
+    expect(weak.map((t) => t.topic)).toEqual(['B']);
+  });
+});
+
+describe('history and badges', () => {
+  const now = new Date(2026, 11, 4, 15, 0);
+
+  it('groups activities by calendar day', () => {
+    expect(groupOf(new Date(2026, 11, 4, 0, 5).toISOString(), now)).toBe('Hoje');
+    expect(groupOf(new Date(2026, 11, 3, 23, 0).toISOString(), now)).toBe('Ontem');
+    expect(groupOf(new Date(2026, 10, 30, 10).toISOString(), now)).toBe('Esta semana');
+    expect(groupOf(new Date(2026, 10, 1).toISOString(), now)).toBe('Anteriores');
+  });
+
+  it('marks items created in the last 24 hours as new', () => {
+    const at = now.getTime();
+    expect(isNew(new Date(at - 60_000).toISOString(), at)).toBe(true);
+    expect(isNew(new Date(at - 25 * 3_600_000).toISOString(), at)).toBe(false);
+  });
+
+  it('describes which sources the tutor uses', () => {
+    expect(usageLabel(0, 0)).toBe('Nenhuma fonte pronta ainda');
+    expect(usageLabel(1, 1)).toBe('Usando a única fonte pronta');
+    expect(usageLabel(3, 3)).toBe('Usando todas as 3 fontes prontas');
+    expect(usageLabel(3, 2)).toBe('Usando 2 de 3 fontes');
   });
 });
 

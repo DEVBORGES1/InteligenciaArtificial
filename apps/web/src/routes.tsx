@@ -3,6 +3,11 @@ import type { RouteObject } from 'react-router';
 import { PublicOnly, RequireAuth } from './components/auth/route-guards';
 import { AppLayout } from './components/layout/app-layout';
 import { ROUTES } from './components/layout/nav-items';
+import {
+  LibraryRedirect,
+  NotebookFlashcardsRedirect,
+  TutorRedirect,
+} from './components/layout/redirects';
 import { ForgotPasswordPage } from './pages/auth/forgot-password-page';
 import { LoginPage } from './pages/auth/login-page';
 import { ResetPasswordPage } from './pages/auth/reset-password-page';
@@ -33,17 +38,19 @@ export const routes: RouteObject[] = [
         children: [
           { path: ROUTES.dashboard, Component: DashboardPage },
           {
-            path: ROUTES.materials,
-            lazy: page(() => import('./pages/materials-page'), 'MaterialsPage'),
+            path: ROUTES.library,
+            lazy: page(() => import('./pages/library-page'), 'LibraryPage'),
           },
+          { path: ROUTES.materials, Component: LibraryRedirect },
           {
             path: ROUTES.notebook,
             lazy: page(() => import('./pages/notebook-page'), 'NotebookPage'),
           },
-          { path: ROUTES.tutor, lazy: page(() => import('./pages/tutor-page'), 'TutorPage') },
+          { path: ROUTES.tutor, Component: TutorRedirect },
+          { path: ROUTES.notebookFlashcards, Component: NotebookFlashcardsRedirect },
           {
-            path: ROUTES.notebookFlashcards,
-            lazy: page(() => import('./pages/notebook-flashcards-page'), 'NotebookFlashcardsPage'),
+            path: ROUTES.summaries,
+            lazy: page(() => import('./pages/summaries-page'), 'SummariesPage'),
           },
           {
             path: ROUTES.flashcards,

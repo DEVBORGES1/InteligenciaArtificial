@@ -17,9 +17,7 @@ describe('route protection', () => {
   it('sends signed-in users away from the login page', async () => {
     const { router } = renderApp({ path: '/entrar' });
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Boas-vindas ao DOCSENSE AI' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /, Ana\.$/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/');
   });
 
@@ -158,6 +156,11 @@ describe('signed-in shell', () => {
 
   it('greets the user by name', async () => {
     renderApp();
-    expect(await screen.findByText(/, Ana!/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /^(Bom dia|Boa tarde|Boa noite), Ana\.$/,
+      }),
+    ).toBeInTheDocument();
   });
 });

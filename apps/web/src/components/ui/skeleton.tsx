@@ -6,7 +6,7 @@ export function Skeleton({ className, ...props }: ComponentProps<'div'>) {
     <div
       aria-hidden
       className={cn(
-        'animate-shimmer rounded-lg bg-[linear-gradient(90deg,var(--color-card-hover)_0%,var(--color-elevated)_50%,var(--color-card-hover)_100%)] bg-size-[200%_100%]',
+        'animate-shimmer rounded-lg bg-[linear-gradient(90deg,#1a1a1a_0%,#232323_50%,#1a1a1a_100%)] bg-size-[200%_100%]',
         className,
       )}
       {...props}
@@ -19,7 +19,8 @@ export function PageSkeleton() {
   return (
     <div className="space-y-6" role="status" aria-label="Carregando">
       <div className="space-y-2">
-        <Skeleton className="h-7 w-56" />
+        <Skeleton className="h-3 w-32" />
+        <Skeleton className="h-7 w-64 max-w-full" />
         <Skeleton className="h-4 w-80 max-w-full" />
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -3,11 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from './test/render-app';
 
 const PAGES = [
-  ['/', 'Boas-vindas ao DOCSENSE AI'],
-  ['/materiais', 'Meus materiais'],
+  ['/', /, Ana\.$/],
+  ['/biblioteca', 'Biblioteca'],
+  ['/materiais', 'Biblioteca'],
+  ['/resumos', 'Resumos e guias'],
   ['/flashcards', 'Flashcards'],
   ['/simulados', 'Simulados'],
-  ['/desempenho', 'Desempenho'],
+  ['/desempenho', 'Meu desempenho'],
   ['/historico', 'Histórico'],
   ['/configuracoes', 'Configurações'],
   ['/rota-inexistente', 'Página não encontrada'],
@@ -17,6 +19,19 @@ describe('routing', () => {
   it.each(PAGES)('renders %s with its heading', async (path, heading) => {
     renderApp({ path });
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+  });
+
+  it('shows breadcrumbs and keeps the old materials URL working', async () => {
+    const { router } = renderApp({ path: '/materiais?aba=fontes' });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/biblioteca'));
+    expect(router.state.location.search).toBe('?aba=fontes');
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('navigation', { name: 'Trilha de navegação' })).getByText(
+          'Todas as fontes',
+        ),
+      ).toBeInTheDocument(),
+    );
   });
 
   it('navigates through the sidebar and marks the active item', async () => {
@@ -40,15 +55,15 @@ describe('real mode (no demo data)', () => {
   it('shows empty states and no demo markers', async () => {
     renderApp();
     expect(await screen.findByText('Nenhum caderno ainda')).toBeInTheDocument();
-    expect(screen.getByText('Sem atividades')).toBeInTheDocument();
-    expect(screen.getByText('Nenhuma questão respondida ainda')).toBeInTheDocument();
+    expect(await screen.findByText('Sem atividades')).toBeInTheDocument();
     expect(screen.queryByText('Demo')).not.toBeInTheDocument();
     expect(screen.queryByText(/Modo demonstração:/)).not.toBeInTheDocument();
   });
 
   it.each([
-    ['/materiais', 'Sua biblioteca está vazia'],
-    ['/flashcards', 'Nenhum flashcard criado'],
+    ['/biblioteca', 'Seu primeiro caderno começa com um material'],
+    ['/resumos', 'Nenhum material gerado ainda'],
+    ['/flashcards', 'Nenhum flashcard ainda'],
     ['/simulados', 'Nenhum simulado gerado'],
     ['/desempenho', 'Ainda não há dados de desempenho'],
     ['/historico', 'Nenhuma atividade registrada'],
@@ -62,8 +77,8 @@ describe('demo mode', () => {
   it('labels fictitious data with a banner and badges', async () => {
     renderApp({ demo: true });
     expect(await screen.findByText(/Modo demonstração:/)).toBeInTheDocument();
-    expect(screen.getAllByText('Demo').length).toBeGreaterThanOrEqual(3);
-    expect(screen.getByRole('article', { name: 'Estruturas de Dados' })).toBeInTheDocument();
+    expect(screen.getAllByText('Demo').length).toBeGreaterThanOrEqual(2);
+    expect((await screen.findAllByText('Estruturas de Dados')).length).toBeGreaterThan(0);
   });
 
   it('can be turned off from the banner', async () => {
@@ -84,7 +99,7 @@ describe('search', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: /Meus materiais/ }),
+      await screen.findByRole('heading', { level: 1, name: /Biblioteca/ }),
     ).toBeInTheDocument();
     expect(router.state.location.search).toBe('?q=biologia');
     expect(screen.getByRole('article', { name: 'Biologia Celular' })).toBeInTheDocument();
@@ -92,10 +107,10 @@ describe('search', () => {
   });
 
   it('shows a no-results state that can be cleared', async () => {
-    const { user } = renderApp({ path: '/materiais?q=xyz', demo: true });
+    const { user } = renderApp({ path: '/biblioteca?q=xyz', demo: true });
 
-    expect(await screen.findByText('Nenhum caderno encontrado')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Limpar filtro' }));
+    expect(await screen.findByText('Nada encontrado')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
     expect(screen.getAllByRole('article')).toHaveLength(4);
   });
 });
@@ -104,7 +119,7 @@ describe('add material dialog', () => {
   it('opens from the top bar and closes', async () => {
     const { user } = renderApp();
 
-    // Top bar button (the dashboard empty state has a second one).
+    // Desktop top bar and mobile header both have the button.
     await user.click(screen.getAllByRole('button', { name: 'Adicionar material' })[0]!);
     const dialog = await screen.findByRole('dialog', { name: 'Adicionar material' });
     expect(dialog).toHaveAttribute('open');
@@ -112,7 +127,9 @@ describe('add material dialog', () => {
     expect(within(dialog).getByRole('button', { name: 'Criar caderno' })).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Fechar diálogo' }));
-    await waitFor(() => expect(dialog).not.toHaveAttribute('open'));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Adicionar material' })).not.toBeInTheDocument(),
+    );
   });
 });
 
@@ -130,7 +147,7 @@ describe('mobile navigation', () => {
 
 describe('settings', () => {
   it('toggles demo mode, persists it and confirms with a toast', async () => {
-    const { user } = renderApp({ path: '/configuracoes' });
+    const { user } = renderApp({ path: '/configuracoes?aba=preferencias' });
 
     const toggle = await screen.findByRole('switch', { name: 'Modo demonstração' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
@@ -162,7 +179,7 @@ describe('settings', () => {
         ),
       ),
     );
-    renderApp({ path: '/configuracoes' });
+    renderApp({ path: '/configuracoes?aba=sistema' });
 
     expect(await screen.findByText('Online · development')).toBeInTheDocument();
     expect(screen.getByText('Não configurado')).toBeInTheDocument();
@@ -170,7 +187,22 @@ describe('settings', () => {
   });
 
   it('reports when the API is unreachable', async () => {
-    renderApp({ path: '/configuracoes' });
+    renderApp({ path: '/configuracoes?aba=sistema' });
     expect(await screen.findByText('Não foi possível conectar à API.')).toBeInTheDocument();
+  });
+
+  it('shows the profile and sends a password reset link from the account tab', async () => {
+    const { user, auth } = renderApp({ path: '/configuracoes' });
+    expect(await screen.findByRole('tab', { name: 'Perfil' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const panel = screen.getByRole('tabpanel');
+    expect(within(panel).getByText('ana@example.com')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Conta e segurança' }));
+    await user.click(screen.getByRole('button', { name: 'Redefinir senha' }));
+    expect(auth.requestPasswordReset).toHaveBeenCalledWith('ana@example.com');
+    expect(await screen.findByText('Link enviado')).toBeInTheDocument();
   });
 });

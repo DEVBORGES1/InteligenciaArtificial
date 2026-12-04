@@ -34,6 +34,9 @@ export interface MaterialDto {
   createdAt: string;
 }
 
+/** Material without its content (library and "Resumos e guias" lists). */
+export type MaterialSummaryDto = Omit<MaterialDto, 'content'> & { sectionCount: number };
+
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
@@ -56,6 +59,8 @@ export interface FlashcardDto {
   }[];
   reviewCount: number;
   lastReviewedAt: string | null;
+  /** When the card is due again (ISO); null = never reviewed, due now. */
+  nextReviewAt: string | null;
   createdAt: string;
 }
 
@@ -63,6 +68,8 @@ const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.strin
 const patch = (body: unknown): RequestInit => ({ method: 'PATCH', body: JSON.stringify(body) });
 
 export const studyApi = {
+  listAllMaterials: () => apiRequest<MaterialSummaryDto[]>('/materials'),
+  getMaterial: (id: string) => apiRequest<MaterialDto>(`/materials/${id}`),
   listMaterials: (notebookId: string) =>
     apiRequest<MaterialDto[]>(`/notebooks/${notebookId}/materials`),
   generateMaterial: (
