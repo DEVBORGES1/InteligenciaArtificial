@@ -1,4 +1,7 @@
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+// Static import so the Vercel bundle ships the worker: it sets `globalThis.pdfjsWorker`,
+// which pdf.js uses instead of import()-ing the file by a computed path it can't trace.
+import 'pdfjs-dist/legacy/build/pdf.worker.mjs';
 import { AppError } from '../utils/app-error.js';
 import { normalizeText } from './text.js';
 import type { ExtractedSection, ExtractionResult } from './types.js';
