@@ -41,6 +41,12 @@ erDiagram
     uuid user_id FK
     text title
     text description
+    text cover_preset "capa predefinida ou null"
+    text cover_path "original no Storage ou null"
+    text cover_thumb_path
+    text cover_display_path
+    real cover_position_x "0-100"
+    real cover_position_y "0-100"
     timestamptz last_activity_at
     timestamptz created_at
     timestamptz updated_at
@@ -196,3 +202,4 @@ erDiagram
 - RLS habilitado em **todas** as tabelas acima, com políticas `select/insert/update/delete` restritas a `user_id = auth.uid()`.
 - `quiz_questions.correct_option` e `explanation`: o frontend nunca lê `quiz_questions` diretamente; a API serve as questões sem gabarito até a tentativa ser enviada.
 - Storage: bucket privado `sources`, caminhos `{user_id}/{notebook_id}/{source_id}/{arquivo}`, políticas restringindo ao prefixo do próprio usuário.
+- Capas: bucket **público** `notebook-covers` (5 MB, só JPEG, PNG e WEBP), caminhos `{user_id}/{notebook_id}/{upload_id}/{original.ext|thumb.webp|display.webp}`. Leitura pública por URL (o `upload_id` é aleatório e não é listável por terceiros); envio, listagem e exclusão só no prefixo do próprio usuário. O banco guarda apenas os caminhos, nunca a imagem. Restrições em `notebooks`: capa predefinida **ou** imagem (nunca as duas), versões reduzidas só com original, e todo caminho dentro de `{user_id}/{id}/`.

@@ -84,12 +84,43 @@ Exemplo de caderno:
     "description": "Mitose e meiose",
     "sourceCount": 0,
     "sourceTypes": [],
+    "cover": null,
     "lastActivityAt": "2026-12-02T14:30:05.401Z",
     "createdAt": "2026-12-02T14:30:05.401Z",
     "updatedAt": "2026-12-02T14:30:05.401Z"
   }
 }
 ```
+
+### Capas de cadernos
+
+Cada caderno tem uma capa opcional: uma imagem enviada pelo usuário ou uma capa predefinida do DOCSENSE.
+
+| Método | Rota                                              | Descrição                                                                                                                   |
+| ------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/notebooks/:id/cover/uploads`                    | Envio direto, passo 1: `{ "contentType": "image/png", "size": 482133 }` → caminhos reservados (201)                         |
+| POST   | `/notebooks/:id/cover/uploads/:uploadId/complete` | Envio direto, passo 3: `{ "extension": "png", "positionX": 50, "positionY": 30 }` → caderno com a nova capa                 |
+| PUT    | `/notebooks/:id/cover`                            | Capa predefinida: `{ "preset": "aurora", "positionX": 50, "positionY": 50 }` → caderno                                      |
+| PATCH  | `/notebooks/:id/cover`                            | Só o enquadramento: `{ "positionX": 20, "positionY": 65 }` → caderno (409 se o caderno não tem capa)                        |
+| DELETE | `/notebooks/:id/cover`                            | Remove a capa e apaga os arquivos → caderno                                                                                 |
+| POST   | `/covers/import`                                  | `{ "url": "https://…/foto.jpg" }` → bytes da imagem (`image/jpeg`, `image/png` ou `image/webp`), para seguir o envio direto |
+
+Formato de `cover` no caderno (ou `null`):
+
+```json
+{ "type": "image", "url": "https://<projeto>.supabase.co/storage/v1/object/public/notebook-covers/<user>/<caderno>/<upload>/original.jpg", "thumbUrl": "…/thumb.webp", "displayUrl": "…/display.webp", "positionX": 50, "positionY": 30 }
+{ "type": "preset", "preset": "aurora", "positionX": 50, "positionY": 50 }
+```
+
+Regras:
+
+- **Envio direto** (a Vercel recusa corpos acima de 4,5 MB): (1) `POST …/cover/uploads` aceita só `image/jpeg`, `image/png` e `image/webp` (415) até `COVER_MAX_UPLOAD_MB` (413, padrão 5 MB) e reserva `{user_id}/{notebook_id}/{uploadId}/original.{ext}`, `thumb.webp` e `display.webp` no bucket `notebook-covers`; (2) o navegador envia o original e, se conseguir gerá-las, as versões reduzidas (720 px e 1920 px de largura, WEBP); (3) `…/complete` recalcula os caminhos (nunca os recebe do cliente), baixa o original e confere o **conteúdo real** (assinatura e dimensões; a extensão não é confiável). SVG, GIF, arquivos falsos, imagens menores que 200 × 80 px ou maiores que 16 384 px por lado ou 50 MP são recusados (400 ou 415) e os arquivos do envio são apagados. Uma versão reduzida inválida é descartada e o original é usado no lugar dela.
+- Depois de salvar uma capa nova (envio ou predefinida) ou remover a capa, a API apaga as pastas de envio antigas do caderno: não sobram arquivos órfãos. Se o banco falhar, os arquivos novos são apagados e a capa anterior continua.
+- `positionX` e `positionY` são porcentagens de `object-position` (0–100, padrão 50). A imagem original nunca é recortada.
+- Predefinidas: `brasa`, `grafite`, `aurora`, `duna`, `oceano`, `floresta`, `malha`, `nebulosa` (imagens em `apps/web/public/covers`).
+- `/covers/import` busca a URL com a mesma proteção contra SSRF da importação de páginas, até 4 MB, e confere o conteúdo antes de devolvê-lo. Não grava nada: o navegador segue o envio direto com esses bytes.
+- Trocas de capa têm limite de 30 a cada 10 minutos por usuário (429).
+- Caderno inexistente ou de outro usuário responde 404, como nas outras rotas de caderno.
 
 ### Fontes
 
