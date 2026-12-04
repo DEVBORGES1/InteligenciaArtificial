@@ -76,7 +76,7 @@ export function materialUserTurn(chunks: RetrievedChunk[], topic?: string): stri
 
 export const FLASHCARD_SYSTEM = `${BASE}
 
-Tarefa: crie flashcards de estudo. Cada cartão tem uma frente (pergunta ou termo, curta e sem ambiguidade) e um verso (resposta objetiva, até 3 frases). Cada cartão testa uma única ideia e não repete outro. Indique a dificuldade (easy, medium ou hard) e liste em "citations" os ids dos trechos que sustentam o cartão. Cartão sem trecho que o sustente não deve ser criado.`;
+Tarefa: crie flashcards de estudo. Cada cartão tem uma frente (pergunta ou termo, curta e sem ambiguidade) e um verso (resposta objetiva, até 3 frases). Cada cartão testa uma única ideia e não repete outro. Indique a dificuldade (easy, medium ou hard) e liste em "citations" os ids dos trechos que sustentam o cartão. Cartão sem trecho que o sustente não deve ser criado. Não escreva marcadores como [T1] na frente nem no verso; use apenas "citations".`;
 
 export const FLASHCARD_SCHEMA = {
   type: 'object',

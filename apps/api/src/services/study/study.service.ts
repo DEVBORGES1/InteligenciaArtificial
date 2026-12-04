@@ -22,7 +22,7 @@ import { z } from 'zod';
 import { generateJson } from '../ai/gemini-chat.js';
 import { loadCoverage } from '../rag/coverage.service.js';
 import { retrieveChunks, type RetrievedChunk } from '../rag/retrieval.service.js';
-import { groundedLocations, numberReferences } from './references.js';
+import { groundedLocations, numberReferences, stripPassageMarkers } from './references.js';
 
 export interface StudyContext {
   db: DbClient;
@@ -200,8 +200,8 @@ export const studyService = {
       rows.push({
         user_id: ctx.userId,
         notebook_id: notebookId,
-        front: card.front.slice(0, 2000),
-        back: card.back.slice(0, 4000),
+        front: stripPassageMarkers(card.front).slice(0, 2000),
+        back: stripPassageMarkers(card.back).slice(0, 4000),
         difficulty: card.difficulty,
         source_references: references,
       });
