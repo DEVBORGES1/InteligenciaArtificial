@@ -10,19 +10,19 @@ Base sólida: isolamento por RLS confirmado em produção, gabarito nunca vai ao
 
 Rodada com dois usuários descartáveis (apagados ao final).
 
-| Verificação                                                             | Resultado                                                                          |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Upload `.md` → processamento → busca semântica                          | OK (fonte `ready`, 1 trecho com embedding, busca retorna o trecho)                 |
-| Tutor: pergunta no material                                             | OK, resposta em português com marcadores `[n]`                                     |
-| Tutor: pergunta fora do material                                        | OK, "Não encontrei nos seus materiais…", sem citações, `answeredFromSources` falso |
-| Resumo geral (16 s), glossário (30 s), resumo por tópico (23 s)         | OK, texto em português com referências                                             |
-| Simulado de 5 questões (20 s)                                           | OK                                                                                 |
-| `GET /quizzes/:id` não vaza `correct`/`explanation`                     | OK (campos: id, position, statement, options, topic, difficulty, references)       |
-| Envio do simulado: nota calculada no servidor                           | OK (1/5 = 20%), gabarito e explicação só na resposta do envio                      |
-| Isolamento: usuário B em quiz, tentativa, caderno, fonte, conversa de A | 404 em todos; `POST` de simulado no caderno de A também 404                        |
-| Dashboard                                                               | OK (assuntos com acertos/erros, evolução da nota)                                  |
+| Verificação                                                             | Resultado                                                                                  |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Upload `.md` → processamento → busca semântica                          | OK (fonte `ready`, 1 trecho com embedding, busca retorna o trecho)                         |
+| Tutor: pergunta no material                                             | OK, resposta em português com marcadores `[n]`                                             |
+| Tutor: pergunta fora do material                                        | OK, "Não encontrei nos seus materiais…", sem citações, `answeredFromSources` falso         |
+| Resumo geral (16 s), glossário (30 s), resumo por tópico (23 s)         | OK, texto em português com referências                                                     |
+| Simulado de 5 questões (20 s)                                           | OK                                                                                         |
+| `GET /quizzes/:id` não vaza `correct`/`explanation`                     | OK (campos: id, position, statement, options, topic, difficulty, references)               |
+| Envio do simulado: nota calculada no servidor                           | OK (1/5 = 20%), gabarito e explicação só na resposta do envio                              |
+| Isolamento: usuário B em quiz, tentativa, caderno, fonte, conversa de A | 404 em todos; `POST` de simulado no caderno de A também 404                                |
+| Dashboard                                                               | OK (assuntos com acertos/erros, evolução da nota)                                          |
 | Flashcards                                                              | **Validado** com o Gemini real: 7 cartões únicos, com origem; revisar, editar e excluir OK |
-| Erro de cota (429)                                                      | OK: 503 com mensagem amigável, sem texto do provedor                               |
+| Erro de cota (429)                                                      | OK: 503 com mensagem amigável, sem texto do provedor                                       |
 
 **Limite importante:** a chave do Gemini está no plano gratuito, com **20 requisições por dia por modelo** (`generate_content_free_tier_requests`, limite 20/dia). O modelo principal e o de reserva (`gemini-3.6-flash`) esgotaram na rodada de testes. Em uso real (ou na apresentação) isso estoura rápido: cada resumo, simulado, flashcards ou pergunta do tutor consome uma requisição. Antes da demonstração, use uma chave com faturamento ativo.
 
