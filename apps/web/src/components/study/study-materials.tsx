@@ -1,6 +1,9 @@
 import { BookOpenText, Sparkles, Trash2 } from 'lucide-react';
 import { errorMessage } from '@/lib/errors';
 import { useEffect, useState } from 'react';
+import { SourceFilter } from '@/components/sources/source-filter';
+import { useSourceSelection } from '@/hooks/use-source-selection';
+import type { SourceDto } from '@/services/sources';
 import { formatRelativeTime, formatLocation } from '@/lib/format';
 import { MATERIAL_LABEL, studyApi, type MaterialDto, type MaterialType } from '@/services/study';
 import { AnswerText } from '../tutor/answer-text';
@@ -13,11 +16,14 @@ const TYPES = Object.keys(MATERIAL_LABEL) as MaterialType[];
 /** Generates and shows summaries, guides, concepts, glossaries and reviews of a notebook. */
 export function StudyMaterials({
   notebookId,
-  hasReadySources,
+  sources,
 }: {
   notebookId: string;
-  hasReadySources: boolean;
+  /** Sources that are ready to be used by the AI. */
+  sources: SourceDto[];
 }) {
+  const hasReadySources = sources.length > 0;
+  const selection = useSourceSelection(sources);
   const [items, setItems] = useState<MaterialDto[] | null>(null);
   const [type, setType] = useState<MaterialType>('summary');
   const [topic, setTopic] = useState('');
@@ -51,6 +57,7 @@ export function StudyMaterials({
       const created = await studyApi.generateMaterial(notebookId, {
         type,
         ...(type === 'topic_summary' && { topic: topic.trim() }),
+        ...(selection.selected.length > 0 && { sourceIds: selection.selected }),
       });
       setItems((current) => [created, ...(current ?? [])]);
       setOpenId(created.id);
@@ -109,6 +116,7 @@ export function StudyMaterials({
           <Sparkles /> {generating ? 'Gerando…' : 'Gerar'}
         </Button>
       </form>
+      <SourceFilter sources={sources} selected={selection.selected} onToggle={selection.toggle} />
       {!hasReadySources && (
         <p className="text-sm text-muted">
           Adicione e processe ao menos uma fonte para gerar materiais.

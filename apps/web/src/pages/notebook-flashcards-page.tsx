@@ -12,6 +12,9 @@ import { PageHeader } from '@/components/ui/page-header';
 import { PageSkeleton } from '@/components/ui/skeleton';
 import { FormError } from '@/components/ui/text-field';
 import { useNotebooks } from '@/hooks/use-notebooks';
+import { useSources } from '@/hooks/use-sources';
+import { useSourceSelection } from '@/hooks/use-source-selection';
+import { SourceFilter } from '@/components/sources/source-filter';
 import { useToast } from '@/hooks/use-toast';
 import { formatLocation, plural } from '@/lib/format';
 import { dueCards } from '@/lib/spaced-repetition';
@@ -38,6 +41,9 @@ export function NotebookFlashcardsPage() {
 
 function Deck({ notebookId, title }: { notebookId: string; title: string }) {
   const { showToast } = useToast();
+  const sources = useSources(notebookId);
+  const readySources = sources.sources.filter((source) => source.status === 'ready');
+  const selection = useSourceSelection(readySources);
   const [cards, setCards] = useState<FlashcardDto[] | null>(null);
   const [count, setCount] = useState(10);
   const [topic, setTopic] = useState('');
@@ -67,6 +73,7 @@ function Deck({ notebookId, title }: { notebookId: string; title: string }) {
       const created = await studyApi.generateFlashcards(notebookId, {
         count,
         ...(topic.trim() && { topic: topic.trim() }),
+        ...(selection.selected.length > 0 && { sourceIds: selection.selected }),
       });
       setCards((current) => [...(current ?? []), ...created]);
       showToast({ title: `${plural(created.length, 'flashcard criado', 'flashcards criados')}` });
@@ -151,6 +158,13 @@ function Deck({ notebookId, title }: { notebookId: string; title: string }) {
             <Sparkles /> {generating ? 'Gerando…' : 'Gerar'}
           </Button>
         </form>
+        <div className="mt-3">
+          <SourceFilter
+            sources={readySources}
+            selected={selection.selected}
+            onToggle={selection.toggle}
+          />
+        </div>
         {generating && (
           <p role="status" className="mt-3 text-sm text-muted">
             Gerando os cartões com a IA. Isso pode levar alguns minutos.

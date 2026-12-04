@@ -100,7 +100,7 @@ function NotebookDetail({ notebook }: { notebook: NotebookSummary }) {
       >
         <StudyMaterials
           notebookId={notebook.id}
-          hasReadySources={sources.sources.some((source) => source.status === 'ready')}
+          sources={sources.sources.filter((source) => source.status === 'ready')}
         />
       </SectionCard>
 

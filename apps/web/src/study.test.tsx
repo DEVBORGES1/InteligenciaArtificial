@@ -57,6 +57,21 @@ describe('study materials', () => {
     expect(within(note).getByText(/pág\. 2/)).toBeInTheDocument();
   });
 
+  it('limits a generation to the sources the user picks', async () => {
+    const second: SourceDto = { ...PDF, id: 'src-2', title: 'Aula.pdf' };
+    const { user, api } = setup('/cadernos/nb-1', [PDF, second]);
+
+    const materials = within(await screen.findByRole('region', { name: 'Materiais de estudo' }));
+    await user.click(await materials.findByRole('button', { name: 'Aula.pdf', pressed: false }));
+    await user.click(materials.getByRole('button', { name: 'Gerar' }));
+    await screen.findByRole('button', { name: /^Resumo da mitose/ });
+
+    const post = api.fetchMock.mock.calls.find(
+      ([url, init]) => String(url).endsWith('/materials') && init?.method === 'POST',
+    );
+    expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({ sourceIds: ['src-2'] });
+  });
+
   it('asks for a topic and shows the API error', async () => {
     const { user } = setup('/cadernos/nb-1');
 
