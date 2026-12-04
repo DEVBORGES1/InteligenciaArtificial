@@ -181,7 +181,7 @@ Verificação de ponta a ponta no JVProject com o Gemini real: respostas correta
 
 ### Capas personalizadas para cadernos
 
-- Migration `20261204120000_notebook_covers.sql`: colunas de capa em `notebooks` (predefinida ou caminhos no Storage, posição X/Y), restrições de consistência e de pasta do dono, bucket público `notebook-covers` (5 MB, JPEG/PNG/WEBP) e políticas de Storage restritas ao prefixo do usuário. **Ainda não aplicada no JVProject.**
+- Migration `20261204163914_notebook_covers.sql`: colunas de capa em `notebooks` (predefinida ou caminhos no Storage, posição X/Y), restrições de consistência e de pasta do dono, bucket público `notebook-covers` (5 MB, JPEG/PNG/WEBP) e políticas de Storage restritas ao prefixo do usuário. Aplicada no JVProject como migration registrada (bucket, colunas, restrições e políticas conferidos no banco).
 - API: envio direto em três passos, capa predefinida, posição, remoção e importação de URL (`/covers/import`, com proteção SSRF). Conteúdo conferido por assinatura e dimensões (`utils/image-type.ts`); arquivos antigos e de envios com falha são apagados (`services/notebooks/cover.service.ts`). Excluir o caderno apaga a pasta de capas dele.
 - Web: capa nos cards da biblioteca (com placeholder quando não há), banner no caderno, diálogo "Alterar capa" (galeria, envio, link, remover com confirmação), ajuste de enquadramento por arraste, setas ou controles deslizantes, capa já na criação do caderno. Versões reduzidas WEBP geradas no navegador; atualização otimista com reversão em caso de erro.
 - Verificado no navegador (desktop, tablet e celular) com API e Storage simulados; falta a verificação com Supabase real depois de aplicar a migration.
@@ -197,7 +197,7 @@ Verificação de ponta a ponta no JVProject com o Gemini real: respostas correta
 - Validação de ponta a ponta das Sprints 6 a 8 com Gemini e Supabase reais (ver PROXIMOS-PASSOS.md)
 - Gerações (resumo, flashcards, simulado) seguram a requisição até ~2,5 min; mover para fila/streaming se isso incomodar
 - Sprint 10: SMTP próprio, dados de demonstração, deploy da API, roteiro de apresentação
-- Capas: aplicar a migration `20261204120000_notebook_covers.sql` e validar envio, troca e remoção com o Supabase real; ao excluir a conta, os arquivos de capa (como os de fontes) ficam no Storage
+- Capas: validar envio, troca e remoção no navegador com o Supabase real; ao excluir a conta, os arquivos de capa (como os de fontes) ficam no Storage
 
 ## Problemas conhecidos
 
