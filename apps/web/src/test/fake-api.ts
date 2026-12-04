@@ -593,6 +593,18 @@ export function createFakeNotebooksApi(
           error: { code: 'SERVICE_UNAVAILABLE', message: 'Armazenamento indisponível no momento.' },
         });
       }
+      // Like the API's strict schemas: unknown fields are a validation error.
+      const allowed =
+        method === 'PUT' ? ['preset', 'positionX', 'positionY'] : ['positionX', 'positionY'];
+      const unknown = Object.keys(body).filter((key) => !allowed.includes(key));
+      if (method !== 'DELETE' && unknown.length > 0) {
+        return json(400, {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: `Campos desconhecidos: ${unknown.join(', ')}`,
+          },
+        });
+      }
       let cover: NotebookDto['cover'] = null;
       if (method === 'PUT') {
         cover = {

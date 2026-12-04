@@ -233,12 +233,9 @@ describe('cover upload service', () => {
     const file = new File(['png'], 'foto.png', { type: 'image/png' });
     const thumb = new Blob(['t'], { type: 'image/webp' });
 
-    await coversApi.upload(
-      'nb-1',
-      file,
-      { thumb, display: null },
-      { positionX: 30, positionY: 60 },
-    );
+    // A cover change carries more than the position: only the position is sent.
+    const change = { kind: 'file', previewUrl: 'blob:x', positionX: 30, positionY: 60 };
+    await coversApi.upload('nb-1', file, { thumb, display: null }, change);
 
     expect(uploadCoverFile).toHaveBeenCalledWith(
       'notebook-covers',
