@@ -88,6 +88,7 @@ export function SignupPage() {
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
         <FormError message={formError} />
         <TextField
+          className="h-11 text-sm"
           label="Nome"
           name="name"
           autoComplete="name"
@@ -98,6 +99,7 @@ export function SignupPage() {
           error={errors.name}
         />
         <TextField
+          className="h-11 text-sm"
           label="E-mail"
           type="email"
           name="email"
@@ -109,6 +111,7 @@ export function SignupPage() {
         />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TextField
+            className="h-11 text-sm"
             label="Senha"
             type="password"
             name="password"
@@ -119,6 +122,7 @@ export function SignupPage() {
             error={errors.password}
           />
           <TextField
+            className="h-11 text-sm"
             label="Confirmar senha"
             type="password"
             name="confirm"

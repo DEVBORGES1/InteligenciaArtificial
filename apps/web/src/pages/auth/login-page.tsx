@@ -52,6 +52,7 @@ export function LoginPage() {
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <FormError message={formError} />
         <TextField
+          className="h-11 text-sm"
           label="E-mail"
           type="email"
           name="email"
@@ -86,7 +87,7 @@ export function LoginPage() {
               aria-describedby={errors.password ? 'login-password-error' : undefined}
               className={cn(
                 controlStyles,
-                'h-11 pr-11',
+                'h-11 pr-11 text-sm',
                 errors.password ? 'border-danger' : 'border-[#2e2e2e]',
               )}
             />

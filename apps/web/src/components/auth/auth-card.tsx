@@ -45,7 +45,13 @@ export function AuthCard({
 }) {
   const BubbleIcon = bubble?.icon;
   return (
-    <div className="relative isolate min-h-dvh overflow-hidden bg-[#120807] text-fg">
+    <div
+      className="relative isolate min-h-dvh overflow-hidden bg-[#120807] text-fg"
+      style={{
+        ['--stage' as string]: 'min(100vw, 160dvh)',
+        ['--card-left' as string]: 'calc((100vw - var(--stage)) / 2 + var(--stage) * 0.075)',
+      }}
+    >
       <div aria-hidden className="absolute inset-0 -z-10" style={{ background: gradients }} />
       <div
         aria-hidden
@@ -61,30 +67,37 @@ export function AuthCard({
           WebkitMaskImage: 'radial-gradient(70% 70% at 70% 40%,#000,transparent 100%)',
         }}
       />
-      <img
-        src="/assets/mascote.webp"
-        width={1000}
-        height={943}
-        alt=""
+      {/*
+        The art keeps the mockup's 1280×800 composition: everything is placed on a centered "stage"
+        that is as wide as the screen, but never wider than 1.6× its height, so the mascot does not
+        outgrow the card on wide screens. On short screens the art keeps the mockup's distance from
+        the 420px card (instead of sliding under it) and is cropped on the right.
+      */}
+      <div
         aria-hidden
-        className="pointer-events-none absolute top-[19%] left-[36.7%] -z-10 hidden w-[64%] max-w-none drop-shadow-[0_30px_60px_rgba(0,0,0,.6)] lg:block"
-      />
-      {bubble && BubbleIcon && (
-        <div
-          aria-hidden
-          className="absolute top-[19%] left-[44.7%] hidden items-center gap-2.5 rounded-[14px_14px_4px_14px] border border-[#2e2e2e] bg-[rgba(24,24,24,.92)] py-[9px] pr-3.5 pl-[9px] shadow-[0_12px_32px_rgba(0,0,0,.45)] backdrop-blur-[8px] lg:flex"
-        >
-          <span className="flex size-[26px] flex-none items-center justify-center rounded-lg bg-primary-subtle text-[#ff7a66]">
-            <BubbleIcon className="size-3.5" />
-          </span>
-          <span className="flex flex-col gap-px">
-            <span className="text-[13px] font-medium whitespace-nowrap">{bubble.title}</span>
-            <span className="font-mono text-[10.5px] whitespace-nowrap text-[#8a8a8a]">
-              {bubble.subtitle}
+        className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 hidden w-(--stage) -translate-x-1/2 lg:block"
+      >
+        <img
+          src="/assets/mascote.webp"
+          width={1000}
+          height={943}
+          alt=""
+          className="absolute top-[18.75%] left-[max(36.7%,calc(7.5%_+_374px))] w-[64%] max-w-none drop-shadow-[0_30px_60px_rgba(0,0,0,.6)]"
+        />
+        {bubble && BubbleIcon && (
+          <div className="absolute top-[18.75%] left-[max(44.7%,calc(7.5%_+_476px))] flex items-center gap-2.5 rounded-[14px_14px_4px_14px] border border-[#2e2e2e] bg-[rgba(24,24,24,.92)] py-[9px] pr-3.5 pl-[9px] shadow-[0_12px_32px_rgba(0,0,0,.45)] backdrop-blur-[8px]">
+            <span className="flex size-[26px] flex-none items-center justify-center rounded-lg bg-primary-subtle text-[#ff7a66]">
+              <BubbleIcon className="size-3.5" />
             </span>
-          </span>
-        </div>
-      )}
+            <span className="flex flex-col gap-px">
+              <span className="text-[13px] font-medium whitespace-nowrap">{bubble.title}</span>
+              <span className="font-mono text-[10.5px] whitespace-nowrap text-[#8a8a8a]">
+                {bubble.subtitle}
+              </span>
+            </span>
+          </div>
+        )}
+      </div>
 
       <div className="flex min-h-dvh flex-col">
         <header className="flex h-[76px] shrink-0 items-center gap-4 px-6 sm:px-12">
@@ -107,7 +120,7 @@ export function AuthCard({
           )}
         </header>
 
-        <main className="flex flex-1 items-center px-4 pt-2 pb-12 sm:px-12 lg:pl-24">
+        <main className="flex flex-1 items-center px-4 pt-2 pb-12 sm:px-12 lg:pl-(--card-left)">
           <div className="mx-auto w-full max-w-[420px] animate-slide-up lg:mx-0">
             <Card className="relative flex flex-col gap-6 overflow-hidden rounded-[18px] border-[#2c2c2c] bg-[rgba(23,23,23,.86)] p-6 shadow-[0_30px_80px_rgba(0,0,0,.5)] backdrop-blur-[14px] sm:p-8">
               <span
@@ -125,7 +138,7 @@ export function AuthCard({
             {footer && <div className="mt-6 text-center text-sm text-muted">{footer}</div>}
           </div>
         </main>
-        <p className="pointer-events-none absolute bottom-9 left-6 hidden font-mono text-[11px] tracking-[0.09em] text-[#8a8a8a] uppercase sm:left-12 lg:left-24 lg:block">
+        <p className="pointer-events-none absolute bottom-9 left-6 hidden font-mono text-[11px] tracking-[0.09em] text-[#8a8a8a] uppercase sm:left-12 lg:left-(--card-left) lg:block">
           Estude · Aprenda · Evolua
         </p>
       </div>
