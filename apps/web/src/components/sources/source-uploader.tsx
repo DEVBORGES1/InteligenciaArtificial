@@ -178,7 +178,8 @@ export function UrlImportForm({
         />
       </span>
       <span id={hintId} className="text-[11.5px] text-[#777]">
-        Apenas páginas públicas. O conteúdo é extraído e indexado para o tutor.
+        Apenas páginas públicas com texto (vídeos ainda não são suportados). O conteúdo é extraído e
+        indexado para o tutor.
       </span>
       <FormError message={error} />
     </form>

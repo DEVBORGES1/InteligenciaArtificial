@@ -335,6 +335,20 @@ describe('sources API', () => {
       expect(res.status).toBe(400);
     });
 
+    it.each(['https://www.youtube.com/watch?v=abc', 'https://youtu.be/abc', 'https://vimeo.com/1'])(
+      'explains that video pages are not supported yet (%s)',
+      async (url) => {
+        const res = await request(app)
+          .post(`/api/v1/notebooks/${NB}/sources/url`)
+          .set(auth)
+          .send({ url });
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.message).toMatch(/Vídeos ainda não são suportados/);
+        expect(repo.create).not.toHaveBeenCalled();
+      },
+    );
+
     it('accepts a public URL and queues it', async () => {
       const res = await request(app)
         .post(`/api/v1/notebooks/${NB}/sources/url`)

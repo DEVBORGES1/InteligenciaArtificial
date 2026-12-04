@@ -74,6 +74,21 @@ async function registerFile(
   return source;
 }
 
+const VIDEO_HOSTS = ['youtube.com', 'youtu.be', 'youtube-nocookie.com', 'vimeo.com'];
+
+/**
+ * Video pages hold almost no readable text (the content is in the video), so
+ * importing them would index menus and boilerplate as if it were the material.
+ */
+export function isVideoPage(raw: string): boolean {
+  try {
+    const host = new URL(raw).hostname.toLowerCase();
+    return VIDEO_HOSTS.some((video) => host === video || host.endsWith(`.${video}`));
+  } catch {
+    return false;
+  }
+}
+
 export const sourcesService = {
   async list(ctx: SourceContext, notebookId: string): Promise<SourceDto[]> {
     await requireNotebook(ctx.db, notebookId);
@@ -183,6 +198,11 @@ export const sourcesService = {
     input: { url: string; title?: string | undefined },
   ): Promise<SourceDto> {
     await requireNotebook(ctx.db, notebookId);
+    if (isVideoPage(input.url)) {
+      throw AppError.badRequest(
+        'Vídeos ainda não são suportados: só o texto da página seria lido. Envie a transcrição em TXT, Markdown ou PDF.',
+      );
+    }
     // Early feedback; the fetch re-validates every hop and the connected address.
     const url = (await assertPublicHttpUrl(input.url)).toString();
 
