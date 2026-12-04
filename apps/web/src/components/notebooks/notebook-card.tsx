@@ -1,7 +1,9 @@
 import { FileText, Pencil, Trash2 } from 'lucide-react';
+import { Link } from 'react-router';
 import { formatRelativeTime, plural } from '@/lib/format';
 import { SOURCE_TYPE_LABEL } from '@/lib/labels';
 import type { NotebookSummary } from '@/types/domain';
+import { notebookPath } from '../layout/nav-items';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
@@ -27,7 +29,19 @@ export function NotebookCard({
             <FileText className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h3 className="truncate font-semibold">{notebook.title}</h3>
+            <h3 className="truncate font-semibold">
+              {onEdit || onDelete ? (
+                // Real notebooks open their page; demo cards are not navigable.
+                <Link
+                  to={notebookPath(notebook.id)}
+                  className="rounded hover:text-primary-light hover:underline"
+                >
+                  {notebook.title}
+                </Link>
+              ) : (
+                notebook.title
+              )}
+            </h3>
             <p className="text-xs text-subtle">
               Atualizado {formatRelativeTime(notebook.updatedAt)}
             </p>

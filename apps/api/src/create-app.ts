@@ -1,13 +1,20 @@
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type Express, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import helmet from 'helmet';
+import helmetImport, { type HelmetOptions } from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { errorHandler } from './middlewares/error-handler.js';
 import { notFoundHandler } from './middlewares/not-found.js';
 import { apiRouter } from './routes/index.js';
+
+// Vercel's build-time type check resolves helmet's CommonJS typings, where the
+// default import is the module object instead of the function. Unwrapping
+// `.default` when present keeps both type views (and the runtime) in agreement.
+const helmet = ('default' in helmetImport ? helmetImport.default : helmetImport) as (
+  options?: Readonly<HelmetOptions>,
+) => RequestHandler;
 
 export function createApp(): Express {
   const app = express();

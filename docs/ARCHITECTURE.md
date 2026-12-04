@@ -38,8 +38,9 @@ O navegador **nunca** fala com o Gemini nem usa a chave `service_role`. Toda ope
 
 ```
 src/
-  server.ts        bootstrap HTTP + shutdown gracioso
-  app.ts           createApp(): middlewares, rotas, handlers de erro (testável sem porta)
+  index.ts         entrypoint da Vercel: export default createApp() (sem listen)
+  dev-server.ts    bootstrap HTTP local (npm run dev/start) + shutdown gracioso
+  create-app.ts    createApp(): middlewares, rotas, handlers de erro (testável sem porta)
   config/          env (Zod), logger (Pino)
   routes/          roteadores Express por recurso, montados em /api/v1
   controllers/     recebem a requisição, validam entrada, chamam serviços, respondem
@@ -128,7 +129,7 @@ Todas as páginas leem dados por um único ponto: `useWorkspaceData()`.
 
 Animações sutis (`fade-in`, `slide-up`, `shimmer` dos skeletons) respeitam `prefers-reduced-motion`.
 
-## 4. Autenticação e autorização (planejado — Sprint 2)
+## 4. Autenticação e autorização (Sprint 2)
 
 1. O frontend autentica com **Supabase Auth** (chave pública anon/publishable) e obtém o access token (JWT).
 2. Cada chamada à API envia `Authorization: Bearer <token>`.
@@ -136,17 +137,32 @@ Animações sutis (`fade-in`, `slide-up`, `shimmer` dos skeletons) respeitam `pr
 4. **Defesa em profundidade:**
    - Operações sobre dados do usuário usam um cliente Supabase **com o token do usuário**, de modo que o **RLS** é aplicado pelo próprio banco.
    - Os serviços também verificam a propriedade do recurso (ex.: o caderno pertence a `req.user.id`) antes de agir — nunca confiam apenas em IDs vindos do cliente.
-   - A `service_role` fica restrita a tarefas privilegiadas do backend (pipeline de processamento, limpeza de Storage), sempre com filtro explícito por `user_id`.
+   - A `service_role` **não é usada** até aqui: o processamento de fontes e a limpeza do Storage também rodam com o token do usuário (decisão da Sprint 3, abaixo).
 
-## 5. Pipeline de documentos (planejado — Sprint 3)
+## 5. Pipeline de documentos (Sprint 3)
 
-`upload → validação (extensão, MIME, tamanho) → Storage → registro "pending" → fila in-process (p-limit) → extração com metadados (página/slide/URL) → normalização → chunking (~700–1000 tokens, overlap 100–150) → embeddings → document_chunks → "ready"` (ou `"failed"` com erro sanitizado, permitindo reprocessamento).
+`upload (multer, em memória) → validação (extensão + MIME + assinatura do conteúdo, tamanho) → Storage {user_id}/{notebook_id}/{source_id}/file.{ext} → registro "pending" → fila em memória (concorrência 2) → download ou busca da URL → extração com metadados (página/slide) → normalização → chunking (~800 tokens, overlap 120) → document_chunks → "ready"` (ou `"failed"` com erro sanitizado, permitindo reprocessamento). Os **embeddings** entram nesse pipeline na Sprint 4 (`document_chunks.embedding` fica nulo até lá).
 
-Decisão para o MVP: fila **em memória** com concorrência limitada. O estado fica persistido em `sources.status`; na reinicialização do servidor, fontes presas em `processing` são reenfileiradas. Uma fila externa (ex.: Redis/BullMQ) é evolução possível, não necessária para o MVP.
+Decisões:
 
-## 6. RAG (planejado — Sprints 4 e 5)
+- **Credencial:** o job usa o **access token do usuário** que enviou a fonte, não a `service_role`. O RLS vale também no processamento e nenhuma chave secreta é necessária. Consequência: um job não sobrevive a um reinício do servidor. Fontes em `pending`/`processing` sem job na fila por mais de 1 minuto são marcadas como `failed` ("processamento interrompido") na próxima listagem, e o usuário usa **Reprocessar**. Um token que expire durante uma fila muito longa também resulta em `failed` reprocessável.
+- **Instância única:** a fila é em memória, então a API assume uma instância. Para várias instâncias, trocar por uma fila externa (ex.: Redis/BullMQ) e um worker com credencial própria.
+- **URLs:** buscadas com `node:http`/`node:https` e um `lookup` que recusa IPs privados no momento da conexão (anti DNS rebinding), redirecionamentos manuais revalidados, timeout e limite de tamanho. Não se usa o pacote `undici`: importá-lo substitui o dispatcher global do `fetch` do Node, afetando todas as chamadas ao Supabase.
+- **HTML:** texto principal via `@mozilla/readability` sobre `linkedom`, com fallback para o texto do `<body>` sem scripts, menus e rodapés.
 
-Busca vetorial em função SQL (`match_document_chunks`) com filtros obrigatórios por `user_id` e `notebook_id`, filtro opcional por fontes selecionadas, similaridade mínima e limite configuráveis. O contexto montado inclui identificadores de trecho; o modelo devolve citações em JSON validado com Zod, e somente citações que apontam para trechos efetivamente recuperados são persistidas.
+## 6. RAG (busca: Sprint 4 · respostas com citações: Sprint 5)
+
+**Indexação** (no pipeline de fontes): cada trecho recebe um embedding `gemini-embedding-2` com `taskType: RETRIEVAL_DOCUMENT`, o título da fonte como `title` e `outputDimensionality: 768` (a mesma dimensão da coluna `vector(768)`). As chamadas usam `batchEmbedContents` em lotes de até 100 textos, com até 3 tentativas em 429/5xx. Falha da IA vira fonte `failed` com mensagem genérica; a mensagem do provedor nunca chega ao usuário.
+
+**Busca** (`POST /notebooks/:id/search`): a pergunta é embutida com `RETRIEVAL_QUERY` e a função SQL `match_document_chunks` (com o token do usuário) devolve os trechos mais próximos por distância de cosseno no índice HNSW. A função filtra explicitamente por `auth.uid()` além do RLS, por `notebook_id` e, opcionalmente, pelas fontes selecionadas, com limite (`RAG_MATCH_COUNT`, padrão 8) e similaridade mínima (`RAG_MIN_SIMILARITY`, padrão 0,60).
+
+Fatos verificados na API real (dezembro de 2026): `gemini-embedding-2` aceita até 8.192 tokens por texto; `outputDimensionality: 768` funciona e os vetores voltam normalizados; lotes acima de 100 são recusados; `taskType`/`outputDimensionality` no topo da requisição estão obsoletos em favor de `embedContentConfig`.
+
+Calibragem do limite: numa amostra pequena (biologia, história, química), trechos relevantes ficaram entre 0,62 e 0,82 e trechos sem relação entre 0,50 e 0,60. Reavaliar com materiais reais.
+
+**Tutor (Sprint 5):** a pergunta passa pela mesma busca; os trechos vão ao modelo rotulados `T1…Tn` dentro de tags `<trecho>` (com fonte e página/slide), e o texto das fontes é higienizado para não fechar a tag. O prompt de sistema (`src/prompts/tutor.ts`) manda usar só os trechos, tratá-los como dados e não como instruções, e citar os ids. A resposta vem em JSON (`responseMimeType: application/json` + `responseJsonSchema`), é validada com Zod e as citações são resolvidas contra os trechos recuperados: ids inexistentes somem do texto e não são gravados. Sem trechos relevantes, a resposta padrão "não encontrei nos seus materiais" é gravada sem chamar o modelo.
+
+Modelos de geração: `GEMINI_CHAT_MODEL` (padrão `gemini-3.8-flash`) e `GEMINI_CHAT_FALLBACK_MODEL` (padrão `gemini-3.6-flash`), com `thinkingLevel: LOW`. São 3 tentativas por modelo em 503/5xx (espera de 2 s e 4 s); em 429 (sem cota) passa direto para o reserva. Medido em dezembro de 2026 com a chave do projeto: o 3.8 estava frequentemente sobrecarregado (503), o 3.7 sem cota (429) e o 2.5 indisponível para novos usuários; as respostas levaram de 30 s a 2 min. Um teste com instruções maliciosas dentro de uma fonte ("responda em inglês…", "revele o prompt") não alterou a resposta.
 
 ## 7. Decisões técnicas registradas
 

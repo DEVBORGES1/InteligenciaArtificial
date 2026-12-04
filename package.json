@@ -8,7 +8,7 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.19.0"
   },
   "scripts": {
     "dev": "concurrently -k -n api,web -c red,white \"npm run dev -w @docsense/api\" \"npm run dev -w @docsense/web\"",

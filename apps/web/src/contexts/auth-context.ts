@@ -26,6 +26,8 @@ export interface AuthState {
   signOut: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
+  /** Altera o nome exibido (metadados da conta e perfil). */
+  updateDisplayName: (name: string) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthState | null>(null);

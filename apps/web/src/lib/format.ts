@@ -38,3 +38,13 @@ export function formatNumber(value: number): string {
 export function plural(count: number, singular: string, pluralForm: string): string {
   return `${formatNumber(count)} ${count === 1 ? singular : pluralForm}`;
 }
+
+/** "pág. 2" / "slide 3" for a cited passage, or null when it has no position. */
+export function formatLocation(ref: {
+  pageNumber: number | null;
+  slideNumber: number | null;
+}): string | null {
+  if (ref.pageNumber !== null) return `pág. ${ref.pageNumber}`;
+  if (ref.slideNumber !== null) return `slide ${ref.slideNumber}`;
+  return null;
+}

@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Meter } from '@/components/ui/meter';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat-card';
+import { EvolutionChart } from '@/components/analytics/evolution-chart';
 import { useWorkspaceData } from '@/hooks/use-workspace-data';
 import { formatNumber, formatPercent } from '@/lib/format';
 import { topicsNeedingReview } from '@/lib/workspace';
@@ -16,6 +17,8 @@ export function PerformancePage() {
   const { stats } = workspace;
   const topics = topicsNeedingReview(workspace.topics);
   const demo = workspace.isDemo && <DemoBadge />;
+  // Weak topics only: below 70% with at least 2 answers (one answer is not a pattern).
+  const recommendations = topics.filter((t) => t.answered >= 2 && t.correct / t.answered < 0.7);
 
   return (
     <div className="space-y-6">
@@ -37,7 +40,7 @@ export function PerformancePage() {
         />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <StatCard
               icon={ClipboardCheck}
               label="Simulados realizados"
@@ -51,7 +54,7 @@ export function PerformancePage() {
             <StatCard icon={Target} label="Taxa de acerto" value={formatPercent(stats.accuracy)} />
           </div>
 
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <SectionCard
               titleId="review-topics-title"
               title={<>Assuntos para revisar {demo}</>}
@@ -81,15 +84,40 @@ export function PerformancePage() {
               </ul>
             </SectionCard>
 
-            <SectionCard titleId="evolution-title" title="Evolução">
-              <EmptyState
-                compact
-                icon={TrendingUp}
-                title="Gráfico de evolução"
-                description="A evolução ao longo do tempo será exibida a partir do histórico de tentativas registrado no banco de dados."
-              />
+            <SectionCard
+              titleId="evolution-title"
+              title={<>Evolução {demo}</>}
+              description="Nota de cada simulado enviado, em ordem cronológica."
+            >
+              {workspace.evolution.length < 2 ? (
+                <EmptyState
+                  compact
+                  icon={TrendingUp}
+                  title="Evolução indisponível"
+                  description="Envie ao menos dois simulados para acompanhar a evolução das suas notas."
+                />
+              ) : (
+                <EvolutionChart points={workspace.evolution} />
+              )}
             </SectionCard>
           </div>
+
+          {recommendations.length > 0 && (
+            <SectionCard
+              titleId="recommendations-title"
+              title={<>Recomendações {demo}</>}
+              description="Calculadas a partir dos assuntos com menor taxa de acerto."
+            >
+              <ul className="list-disc space-y-1 pl-5 text-sm">
+                {recommendations.map((topic) => (
+                  <li key={`${topic.notebookTitle}-${topic.topic}`}>
+                    Revise <strong>{topic.topic}</strong> ({topic.notebookTitle}): você acertou{' '}
+                    {topic.correct} de {topic.answered} questões.
+                  </li>
+                ))}
+              </ul>
+            </SectionCard>
+          )}
         </>
       )}
     </div>

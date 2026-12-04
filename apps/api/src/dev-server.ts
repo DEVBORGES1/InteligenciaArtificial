@@ -1,4 +1,4 @@
-import { createApp } from './app.js';
+import { createApp } from './create-app.js';
 import { env, integrationStatus } from './config/env.js';
 import { logger } from './config/logger.js';
 

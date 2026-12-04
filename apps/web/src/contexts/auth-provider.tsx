@@ -79,6 +79,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw new Error(authErrorMessage(error));
         setPasswordRecovery(false);
       },
+
+      async updateDisplayName(name) {
+        const client = requireClient();
+        const { data, error } = await client.auth.updateUser({ data: { full_name: name } });
+        if (error) throw new Error(authErrorMessage(error));
+        // Keep the public profile in step; the account metadata above is what the app reads.
+        await client.from('profiles').update({ display_name: name }).eq('id', data.user.id);
+      },
     }),
     [status, session, isPasswordRecovery],
   );

@@ -39,6 +39,15 @@ export function NotebooksProvider({ children }: { children: ReactNode }) {
     setReloadKey((key) => key + 1);
   }, []);
 
+  const refresh = useCallback(() => {
+    notebooksApi
+      .list()
+      .then(setNotebooks)
+      .catch(() => {
+        // Background refresh: the current list stays on screen.
+      });
+  }, []);
+
   const create = useCallback<NotebooksState['create']>(async (input) => {
     const created = await notebooksApi.create(input);
     setNotebooks((current) => [created, ...current]);
@@ -59,8 +68,8 @@ export function NotebooksProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ status, notebooks, errorMessage, reload, create, update, remove }),
-    [status, notebooks, errorMessage, reload, create, update, remove],
+    () => ({ status, notebooks, errorMessage, reload, refresh, create, update, remove }),
+    [status, notebooks, errorMessage, reload, refresh, create, update, remove],
   );
 
   return <NotebooksContext value={value}>{children}</NotebooksContext>;

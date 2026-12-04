@@ -1,9 +1,21 @@
+import { readFileSync } from 'node:fs';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
+import { createApp } from '../src/create-app.js';
 
 describe('API app', () => {
   const app = createApp();
+
+  it('imports express in src/index.ts, as Vercel requires to detect the entrypoint', () => {
+    const source = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8');
+    expect(source).toMatch(/^import [^;]*'express';$/m);
+  });
+
+  it('exports the app as the default export of src/index.ts', async () => {
+    const { default: entry } = await import('../src/index.js');
+    const res = await request(entry).get('/api/v1/health');
+    expect(res.status).toBe(200);
+  });
 
   it('GET /api/v1/health returns ok with integration flags', async () => {
     const res = await request(app).get('/api/v1/health');

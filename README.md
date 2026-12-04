@@ -4,7 +4,7 @@
 
 Plataforma web de aprendizagem com IA. O estudante adiciona fontes (PDF, DOCX, PPTX, TXT, Markdown e URLs públicas) a um **caderno**, conversa com esses materiais por meio de um tutor com citações rastreáveis e gera resumos, guias de estudo, flashcards e simulados — com acompanhamento de desempenho calculado a partir de dados reais.
 
-> **Status:** Sprint 1 concluída — design system, dashboard e navegação entre todas as telas principais. Veja o andamento em [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+> **Status:** Sprints 0 a 9 implementadas e deploy na Vercel funcionando. As Sprints 6 a 8 foram validadas de ponta a ponta com o Gemini e o Supabase reais em 04/12/2026 — veja [`docs/AUDITORIA.md`](docs/AUDITORIA.md). Falta SMTP próprio e o ensaio da demonstração ([`docs/ROTEIRO-DEMONSTRACAO.md`](docs/ROTEIRO-DEMONSTRACAO.md)).
 
 ## Stack
 
@@ -30,7 +30,7 @@ docs/         PRD, arquitetura, ERD, API e acompanhamento das sprints
 
 ## Pré-requisitos
 
-- Node.js **22.12+** (`.nvmrc` → `nvm use`)
+- Node.js **22.19+** (`.nvmrc` → `nvm use`)
 - npm 10+
 
 ## Como executar

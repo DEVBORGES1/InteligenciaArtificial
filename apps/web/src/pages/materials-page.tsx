@@ -17,7 +17,7 @@ import { filterNotebooks } from '@/lib/workspace';
 
 export function MaterialsPage() {
   const { openAddMaterial, openCreateNotebook, openEditNotebook, openDeleteNotebook } = useLayout();
-  const workspace = useWorkspaceData();
+  const workspace = useWorkspaceData({ aggregates: false });
   const notebookActions = workspace.isDemo
     ? {}
     : { onEdit: openEditNotebook, onDelete: openDeleteNotebook };
@@ -98,7 +98,7 @@ export function MaterialsPage() {
               }
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {notebooks.map((notebook) => (
                 <NotebookCard key={notebook.id} notebook={notebook} {...notebookActions} />
               ))}

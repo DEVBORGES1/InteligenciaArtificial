@@ -37,3 +37,23 @@ export function createUserClient(accessToken: string): DbClient {
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
   });
 }
+
+let serviceClient: DbClient | undefined;
+
+/**
+ * Cliente privilegiado (service_role): ignora o RLS. Uso EXCLUSIVO na correção
+ * de simulados, que precisa ler o gabarito e gravar tentativas. Toda consulta
+ * feita com ele deve filtrar explicitamente por `user_id`.
+ */
+export function getServiceClient(): DbClient {
+  if (!serviceClient) {
+    const { url } = supabaseConfig();
+    if (!env.SUPABASE_SERVICE_ROLE_KEY) {
+      throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Correção de simulados não configurada.');
+    }
+    serviceClient = createClient<Database>(url, env.SUPABASE_SERVICE_ROLE_KEY, {
+      auth: serverAuth,
+    });
+  }
+  return serviceClient;
+}

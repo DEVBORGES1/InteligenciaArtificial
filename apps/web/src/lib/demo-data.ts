@@ -145,6 +145,32 @@ export function createDemoRecords(): WorkspaceRecords {
         createdAt: ago({ days: 4 }),
       },
     ],
+    evolution: [
+      {
+        attemptId: 'demo-a1',
+        quizTitle: 'Simulado demonstrativo 1',
+        percentage: 55,
+        submittedAt: '2026-11-20T10:00:00.000Z',
+      },
+      {
+        attemptId: 'demo-a2',
+        quizTitle: 'Simulado demonstrativo 1',
+        percentage: 65,
+        submittedAt: '2026-11-24T10:00:00.000Z',
+      },
+      {
+        attemptId: 'demo-a3',
+        quizTitle: 'Simulado demonstrativo 2',
+        percentage: 60,
+        submittedAt: '2026-11-28T10:00:00.000Z',
+      },
+      {
+        attemptId: 'demo-a4',
+        quizTitle: 'Simulado demonstrativo 2',
+        percentage: 80,
+        submittedAt: '2026-12-01T10:00:00.000Z',
+      },
+    ],
     topics: [
       { topic: 'Árvores AVL', notebookTitle: 'Estruturas de Dados', answered: 8, correct: 4 },
       { topic: 'Grafos', notebookTitle: 'Estruturas de Dados', answered: 6, correct: 5 },

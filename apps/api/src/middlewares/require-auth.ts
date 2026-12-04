@@ -5,6 +5,8 @@ import { AppError } from '../utils/app-error.js';
 
 export interface AuthContext {
   user: AuthUser;
+  /** Access token do usuário (usado pela fila de processamento). */
+  token: string;
   /** Cliente Supabase com o token do usuário (RLS aplicado). */
   db: DbClient;
 }
@@ -23,7 +25,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   if (!token) throw AppError.unauthorized();
 
   const user = await verifyAccessToken(token);
-  req.auth = { user, db: createUserClient(token) };
+  req.auth = { user, token, db: createUserClient(token) };
   next();
 };
 
