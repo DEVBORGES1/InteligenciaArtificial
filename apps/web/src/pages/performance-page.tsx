@@ -151,7 +151,7 @@ export function PerformancePage() {
   return (
     <div className="flex flex-col gap-[18px]">
       {header}
-      <StatGrid className="grid-cols-[repeat(auto-fit,minmax(190px,1fr))] rounded-[14px]">
+      <StatGrid className="grid-cols-2 rounded-[14px] xl:grid-cols-4">
         <StatCard
           icon={ClipboardCheck}
           label="Simulados realizados"

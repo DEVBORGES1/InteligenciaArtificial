@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
+import { FullScreenLoader } from './components/auth/full-screen-loader';
 import { PublicOnly, RequireAuth } from './components/auth/route-guards';
 import { AppLayout } from './components/layout/app-layout';
 import { ROUTES } from './components/layout/nav-items';
@@ -32,6 +33,8 @@ export const routes: RouteObject[] = [
   { path: ROUTES.resetPassword, Component: ResetPasswordPage },
   {
     Component: RequireAuth,
+    // Shown while a lazily loaded page opened directly by URL downloads.
+    HydrateFallback: FullScreenLoader,
     children: [
       {
         Component: AppLayout,

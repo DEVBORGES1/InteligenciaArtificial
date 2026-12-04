@@ -257,7 +257,7 @@ export function SourcesPanel({
                 <li
                   key={source.id}
                   aria-label={source.title}
-                  className="group flex items-start gap-2.5 rounded-[10px] px-2 py-[9px] transition-colors hover:bg-[#1a1a1a]"
+                  className="group relative flex items-start gap-2.5 rounded-[10px] px-2 py-[9px] transition-colors hover:bg-[#1a1a1a]"
                 >
                   <button
                     type="button"
@@ -284,7 +284,7 @@ export function SourcesPanel({
                   <div className="min-w-0 flex-1">
                     <p
                       className={cn(
-                        'line-clamp-2 text-[12.5px] leading-[1.35] font-medium',
+                        'line-clamp-2 text-[12.5px] leading-[1.35] font-medium wrap-anywhere',
                         checked || !canUse ? 'text-fg' : 'text-subtle',
                       )}
                     >
@@ -324,7 +324,7 @@ export function SourcesPanel({
                     )}
                   </div>
                   {!isDemo && (
-                    <div className="flex flex-col opacity-100 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
+                    <div className="flex shrink-0 md:absolute md:top-1.5 md:right-1.5 md:rounded-lg md:bg-[#1a1a1a] md:opacity-0 md:shadow-[-8px_0_10px_#1a1a1a] md:group-focus-within:opacity-100 md:group-hover:opacity-100">
                       {canReprocess && (
                         <IconButton
                           size="icon-sm"

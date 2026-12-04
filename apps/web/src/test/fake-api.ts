@@ -374,7 +374,14 @@ export function createFakeNotebooksApi(
                 }
               : null,
           },
-          quizzes,
+          quizzes: quizzes.map((quiz) => {
+            const mine = attempts.filter((attempt) => attempt.quizId === quiz.id);
+            return {
+              ...quiz,
+              attemptCount: mine.length,
+              bestScore: mine.length ? Math.max(...mine.map((a) => a.percentage)) : null,
+            };
+          }),
         },
       });
     }
