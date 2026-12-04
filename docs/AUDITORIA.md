@@ -21,7 +21,7 @@ Rodada com dois usuários descartáveis (apagados ao final).
 | Envio do simulado: nota calculada no servidor                           | OK (1/5 = 20%), gabarito e explicação só na resposta do envio                      |
 | Isolamento: usuário B em quiz, tentativa, caderno, fonte, conversa de A | 404 em todos; `POST` de simulado no caderno de A também 404                        |
 | Dashboard                                                               | OK (assuntos com acertos/erros, evolução da nota)                                  |
-| Flashcards                                                              | **Não validado**: cota diária do Gemini esgotada (ver abaixo). Ver "Pendências"    |
+| Flashcards                                                              | **Validado** com o Gemini real: 7 cartões únicos, com origem; revisar, editar e excluir OK |
 | Erro de cota (429)                                                      | OK: 503 com mensagem amigável, sem texto do provedor                               |
 
 **Limite importante:** a chave do Gemini está no plano gratuito, com **20 requisições por dia por modelo** (`generate_content_free_tier_requests`, limite 20/dia). O modelo principal e o de reserva (`gemini-3.6-flash`) esgotaram na rodada de testes. Em uso real (ou na apresentação) isso estoura rápido: cada resumo, simulado, flashcards ou pergunta do tutor consome uma requisição. Antes da demonstração, use uma chave com faturamento ativo.
@@ -59,5 +59,5 @@ Também corrigido: `apps/web/index.html` falhava no `prettier --check` (o CI do 
 
 ## Pendências desta rodada
 
-- **Flashcards** não puderam ser validados contra o Gemini real por falta de cota no dia (a validação de materiais, simulado, tutor e desempenho foi feita). Repetir o passo 2 do PROXIMOS-PASSOS depois que a cota renovar.
+- **Flashcards** foram validados depois que a cota renovou: geração (7 cartões, todos com frente única e origem), revisão, edição, exclusão, simulado por tópico e desempenho.
 - **SMTP, revogação de chave e limpeza de usuários antigos:** dependem de credenciais ou decisões suas.

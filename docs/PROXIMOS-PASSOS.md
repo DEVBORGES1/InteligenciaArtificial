@@ -2,7 +2,7 @@
 
 Estado em 04/12/2026: Sprints 0 a 9 prontas, deploy na Vercel funcionando (frontend `docxsenseai.vercel.app`, API `inteligencia-artificial-two-delta.vercel.app`) e as Sprints 6 a 8 validadas contra o Gemini e o Supabase reais. O resultado detalhado e as correções feitas estão em [AUDITORIA.md](AUDITORIA.md). Trabalho recente: `feat/seo-card` (cartão de compartilhamento) e `feat/polish` (repetição espaçada, filtro de fontes, nome editável, exportar PDF, correções da auditoria).
 
-> **Resta de fato:** (1) validar **flashcards** com o Gemini real (a cota gratuita de 20 req/dia acabou na rodada de testes); (2) o passo 3 de segurança abaixo; (3) SMTP próprio; (4) ensaiar a demonstração com chave Gemini com faturamento.
+> **Resta de fato:** (1) o passo 3 de segurança abaixo; (2) SMTP próprio; (3) ensaiar a demonstração com chave Gemini com faturamento.
 
 ## 1. Preparar a máquina
 
