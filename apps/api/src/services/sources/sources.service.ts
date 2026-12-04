@@ -81,6 +81,12 @@ export const sourcesService = {
     return Promise.all(sources.map((source) => recoverInterrupted(ctx.db, source)));
   },
 
+  /** Sources of all notebooks (library view). */
+  async listAll(ctx: SourceContext): Promise<SourceDto[]> {
+    const sources = await sourcesRepository.listAll(ctx.db, ctx.userId);
+    return Promise.all(sources.map((source) => recoverInterrupted(ctx.db, source)));
+  },
+
   async get(ctx: SourceContext, id: string): Promise<SourceDto> {
     const source = await sourcesRepository.findById(ctx.db, id);
     if (!source) throw AppError.notFound('Fonte não encontrada.');

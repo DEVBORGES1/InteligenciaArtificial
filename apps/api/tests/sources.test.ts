@@ -26,6 +26,7 @@ vi.mock('../src/repositories/notebooks.repository.js', () => ({
 vi.mock('../src/repositories/sources.repository.js', () => ({
   sourcesRepository: {
     listByNotebook: vi.fn(),
+    listAll: vi.fn(),
     findById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -427,5 +428,19 @@ describe('sources API', () => {
       const res = await request(app).get(`/api/v1/sources/${SRC}`).set(auth);
       expect(res.status).toBe(404);
     });
+  });
+});
+
+describe('GET /sources', () => {
+  it('requires authentication', async () => {
+    expect((await request(createApp()).get('/api/v1/sources')).status).toBe(401);
+  });
+
+  it('lists the sources of every notebook of the signed-in user', async () => {
+    repo.listAll.mockResolvedValue([source({ status: 'ready' })]);
+    const response = await request(createApp()).get('/api/v1/sources').set(auth);
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(repo.listAll).toHaveBeenCalledWith({ fake: 'db' }, 'user-1');
   });
 });

@@ -22,6 +22,10 @@ export const listNotebookSources: RequestHandler = async (req, res) => {
   res.json({ data: await sourcesService.list(context(req), id) });
 };
 
+export const listAllSources: RequestHandler = async (req, res) => {
+  res.json({ data: await sourcesService.listAll(context(req)) });
+};
+
 export const uploadSource: RequestHandler = async (req, res) => {
   const { id } = notebookParamsSchema.parse(req.params);
   if (!req.file) throw AppError.badRequest('Envie um arquivo no campo "file".');

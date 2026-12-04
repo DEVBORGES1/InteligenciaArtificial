@@ -2,6 +2,7 @@ import type { DbClient } from '../config/supabase.js';
 import type { FlashcardRow, Json, StudyMaterialRow } from '../types/database.js';
 import { toDbAppError } from '../utils/db-error.js';
 import type { MaterialType } from '../prompts/study.js';
+import { nextReviewAt } from '../services/flashcards/schedule.js';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
@@ -52,8 +53,13 @@ export interface FlashcardDto {
   references: CardReference[];
   reviewCount: number;
   lastReviewedAt: string | null;
+  /** When the card is due again; null when it was never reviewed (due now). */
+  nextReviewAt: string | null;
   createdAt: string;
 }
+
+/** Material without its content, for lists across notebooks. */
+export type MaterialSummaryDto = Omit<MaterialDto, 'content'> & { sectionCount: number };
 
 const MATERIAL_COLUMNS = 'id, notebook_id, type, title, content, source_ids, created_at';
 const CARD_COLUMNS =
@@ -78,6 +84,11 @@ const toCard = (row: Omit<FlashcardRow, 'user_id' | 'updated_at'>): FlashcardDto
   references: row.source_references as unknown as CardReference[],
   reviewCount: row.review_count,
   lastReviewedAt: row.last_reviewed_at,
+  nextReviewAt: nextReviewAt({
+    reviewCount: row.review_count,
+    lastReviewedAt: row.last_reviewed_at,
+    difficulty: row.difficulty,
+  }),
   createdAt: row.created_at,
 });
 
@@ -90,6 +101,18 @@ export const studyRepository = {
       .eq('notebook_id', notebookId)
       .order('created_at', { ascending: false })
       .limit(100);
+    if (error) throw toDbAppError(error);
+    return data.map(toMaterial);
+  },
+
+  /** Latest materials of every notebook of the user (RLS + explicit owner filter). */
+  async listAllMaterials(db: DbClient, userId: string, limit = 200): Promise<MaterialDto[]> {
+    const { data, error } = await db
+      .from('study_materials')
+      .select(MATERIAL_COLUMNS)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
     if (error) throw toDbAppError(error);
     return data.map(toMaterial);
   },
