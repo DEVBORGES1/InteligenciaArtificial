@@ -1,6 +1,7 @@
-import { BookOpenText, Sparkles, Trash2 } from 'lucide-react';
+import { BookOpenText, Printer, Sparkles, Trash2 } from 'lucide-react';
 import { errorMessage } from '@/lib/errors';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { printElement } from '@/lib/print';
 import { SourceFilter } from '@/components/sources/source-filter';
 import { useSourceSelection } from '@/hooks/use-source-selection';
 import type { SourceDto } from '@/services/sources';
@@ -175,9 +176,21 @@ export function StudyMaterials({
 
 function MaterialView({ material }: { material: MaterialDto }) {
   const [cited, setCited] = useState<number | null>(null);
+  const areaRef = useRef<HTMLDivElement>(null);
   const reference = material.content.references.find((ref) => ref.index === cited);
   return (
-    <div className="mt-4 space-y-4 border-t border-border pt-4">
+    <div ref={areaRef} className="mt-4 space-y-4 border-t border-border pt-4">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-semibold">{material.title}</h3>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="no-print"
+          onClick={() => printElement(areaRef.current)}
+        >
+          <Printer /> Exportar PDF
+        </Button>
+      </div>
       {material.content.sections.map((section, index) => (
         <section key={index} className="space-y-1">
           <h4 className="font-semibold">{section.heading}</h4>

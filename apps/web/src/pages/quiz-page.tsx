@@ -1,6 +1,7 @@
-import { ArrowLeft, Check, X } from 'lucide-react';
+import { ArrowLeft, Check, Printer, X } from 'lucide-react';
 import { errorMessage } from '@/lib/errors';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { printElement } from '@/lib/print';
 import { useNavigate, useParams } from 'react-router';
 import { ROUTES } from '@/components/layout/nav-items';
 import { Badge } from '@/components/ui/badge';
@@ -212,15 +213,21 @@ function Taker({
 }
 
 function ResultView({ result, onRetry }: { result: AttemptResult; onRetry: () => void }) {
+  const areaRef = useRef<HTMLDivElement>(null);
   return (
-    <div className="space-y-4">
+    <div ref={areaRef} className="space-y-4">
       <Card className="flex flex-wrap items-center justify-between gap-3 p-5" role="status">
         <p className="text-lg font-semibold">
           Você acertou {result.score} de {result.totalQuestions} ({Math.round(result.percentage)}%)
         </p>
-        <Button variant="secondary" onClick={onRetry}>
-          Refazer
-        </Button>
+        <span className="no-print flex gap-2">
+          <Button variant="ghost" onClick={() => printElement(areaRef.current)}>
+            <Printer /> Exportar PDF
+          </Button>
+          <Button variant="secondary" onClick={onRetry}>
+            Refazer
+          </Button>
+        </span>
       </Card>
       <ol className="space-y-4">
         {result.answers.map((answer) => (

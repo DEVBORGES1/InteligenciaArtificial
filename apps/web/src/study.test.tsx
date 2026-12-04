@@ -57,6 +57,22 @@ describe('study materials', () => {
     expect(within(note).getByText(/pág\. 2/)).toBeInTheDocument();
   });
 
+  it('exports a material through the browser print dialog', async () => {
+    const print = vi.fn();
+    vi.stubGlobal('print', print);
+    const { user } = setup('/cadernos/nb-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Gerar' }));
+    await user.click(await screen.findByRole('button', { name: 'Exportar PDF' }));
+
+    expect(print).toHaveBeenCalledTimes(1);
+    const area = document.querySelector('.print-area');
+    expect(area).not.toBeNull();
+    expect(area).toHaveTextContent(/A mitose tem quatro fases/);
+    window.dispatchEvent(new Event('afterprint'));
+    expect(document.querySelector('.print-area')).toBeNull();
+  });
+
   it('limits a generation to the sources the user picks', async () => {
     const second: SourceDto = { ...PDF, id: 'src-2', title: 'Aula.pdf' };
     const { user, api } = setup('/cadernos/nb-1', [PDF, second]);
