@@ -211,3 +211,29 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Print / "Save as PDF": only the element marked by printElement(), on white. */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+    color: #111 !important;
+    background: transparent !important;
+    border-color: #ccc !important;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

@@ -1,0 +1,103 @@
+/*
+ * Landing page styles. Layout and colors are inline in the components (ported 1:1 from the
+ * approved design); this file only holds what inline styles cannot express: fonts, hover
+ * states, the smooth-scroll behavior and the decorative backgrounds.
+ */
+.landing {
+  --lp-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, Menlo, monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background: #0b0b0b;
+  color: #f5f5f5;
+  font-family:
+    'Geist Variable',
+    'Geist',
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+html:has(.landing) {
+  scroll-behavior: smooth;
+}
+
+.landing a {
+  color: #ff7a66;
+  text-decoration: none;
+}
+
+.landing a:hover {
+  color: #f5f5f5;
+}
+
+.landing ::selection {
+  background: #e53925;
+  color: #fff;
+}
+
+.landing .lp-nav-link:hover {
+  color: #f5f5f5;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.landing .lp-ghost:hover {
+  color: #f5f5f5;
+  background: #242424;
+}
+
+.landing .lp-primary:hover {
+  background: #ef4a35;
+  color: #fff;
+}
+
+.landing .lp-secondary:hover {
+  border-color: #3a3a3a;
+  background: #242424;
+  color: #f5f5f5;
+}
+
+.landing .lp-footer-link {
+  color: #a1a1a1;
+}
+
+.landing .lp-footer-link:hover {
+  color: #f5f5f5;
+}
+
+.landing .lp-cite-badge:hover {
+  background: rgba(229, 57, 37, 0.25);
+}
+
+.landing .lp-cite-row:hover {
+  background: #1a1a1a;
+}
+
+/* Decorative backgrounds, drawn with CSS so no extra image weight ships. */
+.landing .lp-grid {
+  background-image:
+    linear-gradient(rgba(229, 57, 37, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(229, 57, 37, 0.09) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.landing .lp-ember {
+  background:
+    radial-gradient(60% 80% at 85% 100%, rgba(229, 57, 37, 0.55), transparent 70%),
+    radial-gradient(40% 60% at 60% 110%, rgba(255, 122, 102, 0.25), transparent 70%),
+    radial-gradient(50% 70% at 10% 0%, rgba(173, 23, 0, 0.35), transparent 70%), #120807;
+}
+
+.landing .lp-cover {
+  background:
+    radial-gradient(90% 120% at 100% 100%, rgba(229, 57, 37, 0.55), transparent 65%), #1a0d0b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.landing) {
+    scroll-behavior: auto;
+  }
+}

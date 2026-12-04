@@ -1,5 +1,5 @@
-import { Copy, FileText, NotebookPen, ScrollText, Sparkles, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Copy, FileText, NotebookPen, Printer, ScrollText, Sparkles, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   lastNotebookId,
@@ -24,6 +24,7 @@ import { useRefreshAggregates } from '@/hooks/use-workspace-data';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/errors';
 import { formatLocation, formatRelativeTime, isNew } from '@/lib/format';
+import { printElement } from '@/lib/print';
 import {
   MATERIAL_LABEL,
   studyApi,
@@ -235,6 +236,7 @@ function Reader({
   const { showToast } = useToast();
   const refreshAggregates = useRefreshAggregates();
   const [material, setMaterial] = useState<MaterialDto | null>(null);
+  const areaRef = useRef<HTMLElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [cited, setCited] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -268,6 +270,7 @@ function Reader({
 
   return (
     <article
+      ref={areaRef}
       aria-label={summary.title}
       className="min-w-0 overflow-hidden rounded-2xl border border-[#262626] bg-inset"
     >
@@ -285,12 +288,19 @@ function Reader({
           </p>
         </div>
         {!isDemo && (
-          <div className="flex gap-1">
+          <div className="no-print flex gap-1">
             <ButtonLink to={notebookPath(summary.notebookId)} variant="secondary" size="sm">
               <NotebookPen /> Caderno
             </ButtonLink>
             <IconButton label="Copiar material" onClick={copy} disabled={!material}>
               <Copy />
+            </IconButton>
+            <IconButton
+              label="Exportar PDF"
+              onClick={() => printElement(areaRef.current)}
+              disabled={!material}
+            >
+              <Printer />
             </IconButton>
             <IconButton label="Excluir material" tone="danger" onClick={() => setDeleting(true)}>
               <Trash2 />

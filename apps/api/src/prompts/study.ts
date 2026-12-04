@@ -53,6 +53,11 @@ export const MATERIAL_SCHEMA = {
   type: 'object',
   properties: {
     title: { type: 'string', description: 'Título curto do material.' },
+    topicCovered: {
+      type: 'boolean',
+      description:
+        'Só para pedidos com tópico: false quando os trechos não tratam desse tópico. Nesse caso não escreva o material.',
+    },
     sections: {
       type: 'array',
       items: {

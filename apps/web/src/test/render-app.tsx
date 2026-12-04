@@ -21,6 +21,7 @@ export function createAuth(overrides: Partial<AuthState> = {}): AuthState {
     signOut: vi.fn().mockResolvedValue(undefined),
     requestPasswordReset: vi.fn().mockResolvedValue(undefined),
     updatePassword: vi.fn().mockResolvedValue(undefined),
+    updateDisplayName: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
 }

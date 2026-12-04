@@ -7,11 +7,12 @@ import {
   CircleX,
   FileText,
   Lock,
+  Printer,
   RotateCcw,
   Send,
   Trash2,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { ROUTES } from '@/components/layout/nav-items';
 import { Button, ButtonLink, IconButton } from '@/components/ui/button';
@@ -22,6 +23,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { useToast } from '@/hooks/use-toast';
 import { useRefreshAggregates } from '@/hooks/use-workspace-data';
 import { cn } from '@/lib/cn';
+import { printElement } from '@/lib/print';
 import { errorMessage } from '@/lib/errors';
 import { formatLocation, formatRelativeTime, plural } from '@/lib/format';
 import { ApiError } from '@/services/api';
@@ -378,9 +380,10 @@ function ResultView({
   const wrong = result.answers.length - correct - blank;
   const diff = previous ? pct - Math.round(previous.percentage) : null;
   const title = pct >= 80 ? 'Ótimo resultado' : pct >= 60 ? 'Bom caminho' : 'Vale revisar';
+  const areaRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="mx-auto flex w-full max-w-[820px] flex-col gap-4">
+    <div ref={areaRef} className="mx-auto flex w-full max-w-[820px] flex-col gap-4">
       <section
         role="status"
         aria-label={`Você acertou ${result.score} de ${result.totalQuestions} (${pct}%)`}
@@ -432,7 +435,10 @@ function ResultView({
             Enviado {formatRelativeTime(result.submittedAt)}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="no-print flex gap-2">
+          <Button variant="ghost" onClick={() => printElement(areaRef.current)}>
+            <Printer /> Exportar PDF
+          </Button>
           <Button variant="secondary" onClick={onRetry}>
             <RotateCcw /> Refazer
           </Button>
