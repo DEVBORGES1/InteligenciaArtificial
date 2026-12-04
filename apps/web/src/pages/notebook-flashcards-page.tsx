@@ -18,6 +18,7 @@ import { SourceFilter } from '@/components/sources/source-filter';
 import { useToast } from '@/hooks/use-toast';
 import { formatLocation, plural } from '@/lib/format';
 import { dueCards } from '@/lib/spaced-repetition';
+import { searchableSources } from '@/services/sources';
 import { DIFFICULTY_LABEL, studyApi, type Difficulty, type FlashcardDto } from '@/services/study';
 import { NotFoundPage } from './not-found-page';
 
@@ -42,7 +43,7 @@ export function NotebookFlashcardsPage() {
 function Deck({ notebookId, title }: { notebookId: string; title: string }) {
   const { showToast } = useToast();
   const sources = useSources(notebookId);
-  const readySources = sources.sources.filter((source) => source.status === 'ready');
+  const readySources = searchableSources(sources.sources);
   const selection = useSourceSelection(readySources);
   const [cards, setCards] = useState<FlashcardDto[] | null>(null);
   const [count, setCount] = useState(10);

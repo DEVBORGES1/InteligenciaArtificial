@@ -19,7 +19,7 @@ export function StudyMaterials({
   sources,
 }: {
   notebookId: string;
-  /** Sources that are ready to be used by the AI. */
+  /** Sources the AI can use (processed and indexed). */
   sources: SourceDto[];
 }) {
   const hasReadySources = sources.length > 0;

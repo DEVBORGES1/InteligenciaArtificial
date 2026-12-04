@@ -73,8 +73,9 @@ describe('notebook search', () => {
   it('limits the search to the selected sources', async () => {
     const { user, api } = setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Aula.pptx', pressed: false }));
-    expect(screen.getByRole('button', { name: 'Aula.pptx' })).toHaveAttribute(
+    const panel = within(await screen.findByRole('region', { name: 'Buscar nos materiais' }));
+    await user.click(await panel.findByRole('button', { name: 'Aula.pptx', pressed: false }));
+    expect(panel.getByRole('button', { name: 'Aula.pptx' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );

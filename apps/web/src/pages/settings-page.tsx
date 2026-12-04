@@ -1,10 +1,12 @@
 import { LogOut, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { FormError } from '@/components/ui/text-field';
 import { useApiHealth } from '@/hooks/use-api-health';
 import { useAuth } from '@/hooks/use-auth';
 import { useDemoMode } from '@/hooks/use-demo-mode';
@@ -89,17 +91,68 @@ function AccountSection() {
         </Button>
       }
     >
-      <dl className="space-y-3 text-sm">
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted">Nome</dt>
-          <dd className="truncate font-medium">{user?.displayName}</dd>
-        </div>
+      <NameForm key={user?.displayName} initial={user?.displayName ?? ''} />
+      <dl className="mt-4 space-y-3 text-sm">
         <div className="flex justify-between gap-4">
           <dt className="text-muted">E-mail</dt>
           <dd className="truncate font-medium">{user?.email}</dd>
         </div>
       </dl>
     </SectionCard>
+  );
+}
+
+function NameForm({ initial }: { initial: string }) {
+  const { updateDisplayName } = useAuth();
+  const { showToast } = useToast();
+  const [name, setName] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const trimmed = name.trim();
+
+  async function save() {
+    if (!trimmed) {
+      setError('Informe seu nome.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await updateDisplayName(trimmed);
+      showToast({ title: 'Nome atualizado', variant: 'success' });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível salvar.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      className="flex flex-wrap items-end gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <label className="min-w-48 flex-1 space-y-1 text-sm">
+        <span className="text-muted">Nome</span>
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={80}
+          className="block h-10 w-full rounded-xl border border-border bg-card px-3 text-fg"
+        />
+      </label>
+      <Button type="submit" size="sm" disabled={busy || trimmed === initial}>
+        {busy ? 'Salvando…' : 'Salvar'}
+      </Button>
+      {error && (
+        <div className="w-full">
+          <FormError message={error} />
+        </div>
+      )}
+    </form>
   );
 }
 

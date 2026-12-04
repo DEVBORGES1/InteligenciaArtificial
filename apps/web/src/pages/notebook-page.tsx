@@ -15,7 +15,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { useNotebooks } from '@/hooks/use-notebooks';
 import { useSources } from '@/hooks/use-sources';
 import { plural } from '@/lib/format';
-import { isInProgress } from '@/services/sources';
+import { isInProgress, searchableSources } from '@/services/sources';
 import type { NotebookSummary } from '@/types/domain';
 import { NotFoundPage } from './not-found-page';
 
@@ -98,10 +98,7 @@ function NotebookDetail({ notebook }: { notebook: NotebookSummary }) {
         title="Materiais de estudo"
         description="Resumos, guias e glossários gerados só com o que está nas suas fontes."
       >
-        <StudyMaterials
-          notebookId={notebook.id}
-          sources={sources.sources.filter((source) => source.status === 'ready')}
-        />
+        <StudyMaterials notebookId={notebook.id} sources={searchableSources(sources.sources)} />
       </SectionCard>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
