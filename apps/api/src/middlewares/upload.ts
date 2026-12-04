@@ -45,3 +45,20 @@ export const sourceCreationLimiter = rateLimit({
     });
   },
 });
+
+/** Per-user limit on cover uploads and URL imports (each one moves up to a few MB). */
+export const coverChangeLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => req.auth?.user.id ?? 'anonymous',
+  handler: (_req, res) => {
+    res.status(429).json({
+      error: {
+        code: 'RATE_LIMITED',
+        message: 'Muitas trocas de capa em pouco tempo. Aguarde alguns minutos.',
+      },
+    });
+  },
+});

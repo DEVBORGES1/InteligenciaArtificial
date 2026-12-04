@@ -125,6 +125,7 @@ describe('recordsFromNotebooks', () => {
     description: null,
     sourceCount: sourceTypes.length,
     sourceTypes,
+    cover: null,
     lastActivityAt: createdAt,
     createdAt,
     updatedAt: createdAt,

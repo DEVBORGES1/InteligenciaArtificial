@@ -32,6 +32,12 @@ type NotebookFk<T extends string> = Rel<
 >;
 
 export type NotebookRow = {
+  cover_display_path: string | null;
+  cover_path: string | null;
+  cover_position_x: number;
+  cover_position_y: number;
+  cover_preset: string | null;
+  cover_thumb_path: string | null;
   created_at: string;
   description: string | null;
   id: string;

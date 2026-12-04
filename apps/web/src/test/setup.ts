@@ -9,6 +9,7 @@ vi.mock('@/lib/supabase', () => ({
   getAccessToken: async () => 'test-token',
   // Direct upload to Storage: the fake API checks only the API calls around it.
   uploadSourceFile: vi.fn(async () => undefined),
+  uploadCoverFile: vi.fn(async () => undefined),
 }));
 
 // jsdom does not implement the modal API of <dialog>.

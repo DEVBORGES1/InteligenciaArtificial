@@ -13,9 +13,20 @@ import {
   listNotebookSources,
   uploadSource,
 } from '../controllers/sources.controller.js';
+import {
+  completeCoverUpload,
+  createCoverUpload,
+  removeCover,
+  setCoverPosition,
+  setPresetCover,
+} from '../controllers/covers.controller.js';
 import { requireAuth } from '../middlewares/require-auth.js';
 import { generationLimiter, searchLimiter } from '../middlewares/ai-limits.js';
-import { singleFileUpload, sourceCreationLimiter } from '../middlewares/upload.js';
+import {
+  coverChangeLimiter,
+  singleFileUpload,
+  sourceCreationLimiter,
+} from '../middlewares/upload.js';
 import { searchNotebook } from '../controllers/search.controller.js';
 import {
   generateFlashcards,
@@ -35,6 +46,17 @@ notebooksRoutes.post('/', createNotebook);
 notebooksRoutes.get('/:id', getNotebook);
 notebooksRoutes.patch('/:id', updateNotebook);
 notebooksRoutes.delete('/:id', deleteNotebook);
+
+// Capa: envio direto ao Storage (como as fontes), capa predefinida, posição e remoção.
+notebooksRoutes.post('/:id/cover/uploads', coverChangeLimiter, createCoverUpload);
+notebooksRoutes.post(
+  '/:id/cover/uploads/:uploadId/complete',
+  coverChangeLimiter,
+  completeCoverUpload,
+);
+notebooksRoutes.put('/:id/cover', setPresetCover);
+notebooksRoutes.patch('/:id/cover', setCoverPosition);
+notebooksRoutes.delete('/:id/cover', removeCover);
 
 // Auth runs before multer, so anonymous uploads are never buffered.
 notebooksRoutes.get('/:id/sources', listNotebookSources);

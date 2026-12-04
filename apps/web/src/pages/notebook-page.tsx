@@ -1,6 +1,16 @@
-import { Bot, Files, Layers, Pencil, Sparkles, Trash2, type LucideIcon } from 'lucide-react';
+import {
+  Bot,
+  Files,
+  ImagePlus,
+  Layers,
+  Pencil,
+  Sparkles,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
+import { NotebookCoverBanner } from '@/components/covers/notebook-cover-banner';
 import { flashcardsPath, rememberNotebook } from '@/components/layout/nav-items';
 import { NotebooksLoadError } from '@/components/notebooks/notebooks-load-state';
 import { SourcesPanel } from '@/components/study/sources-panel';
@@ -21,7 +31,7 @@ import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/errors';
 import { formatRelativeTime, plural } from '@/lib/format';
 import { isUsable, usageLabel } from '@/lib/source-usage';
-import { isSourceType, weakTopics } from '@/lib/workspace';
+import { toNotebookSummary, weakTopics } from '@/lib/workspace';
 import { isInProgress } from '@/services/sources';
 import { MATERIAL_LABEL, studyApi } from '@/services/study';
 import type { NotebookSummary } from '@/types/domain';
@@ -61,22 +71,15 @@ export function NotebookPage() {
     );
   }
 
-  const summary: NotebookSummary = {
-    id: notebook.id,
-    title: notebook.title,
-    description: notebook.description,
-    sourceCount: notebook.sourceCount,
-    sourceTypes: notebook.sourceTypes.filter(isSourceType),
-    createdAt: notebook.createdAt,
-    updatedAt: notebook.updatedAt,
-  };
+  const summary = toNotebookSummary(notebook);
   // Keyed by id: switching notebooks starts fresh sources, selection and tools state.
   return <StudyEnvironment key={notebook.id} notebook={summary} />;
 }
 
 /** Notebook study environment: sources, tutor and tools side by side. */
 function StudyEnvironment({ notebook }: { notebook: NotebookSummary }) {
-  const { openAddMaterial, openEditNotebook, openDeleteNotebook, openGenerate } = useLayout();
+  const { openAddMaterial, openEditNotebook, openDeleteNotebook, openGenerate, openCover } =
+    useLayout();
   const { showToast } = useToast();
   const { enabled: demo } = useDemoMode();
   const { topics } = useWorkspaceData({ refresh: false });
@@ -229,43 +232,76 @@ function StudyEnvironment({ notebook }: { notebook: NotebookSummary }) {
 
   return (
     <div className="flex h-full animate-fade-in flex-col">
-      <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-divider py-3 pr-4 pl-5">
-        <NotebookTile id={notebook.id} title={notebook.title} size="md" />
-        <div className="min-w-40 flex-1">
-          <h1 className="truncate text-base font-semibold tracking-[-0.01em]">{notebook.title}</h1>
-          <p className="mt-px truncate text-xs text-subtle">{meta}</p>
-        </div>
-        <div className="flex items-center gap-1.5">
-          {!isMobile && !wide && (
-            <Button
-              size="sm"
-              variant="secondary"
-              aria-pressed={toolsOpen}
-              onClick={() => setToolsOpen((open) => !open)}
-              className={cn(toolsOpen && 'border-primary/40 bg-primary/12 text-primary-light')}
-            >
-              <Sparkles /> Ferramentas
-            </Button>
+      <header className="shrink-0 border-b border-divider">
+        {notebook.cover && (
+          <NotebookCoverBanner
+            notebookId={notebook.id}
+            cover={notebook.cover}
+            onChange={() => openCover(notebook)}
+            onReposition={() => openCover(notebook, 'adjust')}
+          />
+        )}
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-3 pr-4 pl-5',
+            notebook.cover ? 'pt-0 pb-3' : 'py-3',
           )}
-          <ButtonLink
-            to={flashcardsPath(notebook.id)}
-            variant="secondary"
-            size="icon-sm"
-            aria-label="Flashcards do caderno"
-            title="Flashcards do caderno"
-          >
-            <Layers />
-          </ButtonLink>
-          <IconButton label="Editar caderno" onClick={() => openEditNotebook(notebook)}>
-            <Pencil />
-          </IconButton>
-          <IconButton
-            label="Excluir caderno"
-            tone="danger"
-            onClick={() => openDeleteNotebook(notebook)}
-          >
-            <Trash2 />
-          </IconButton>
+        >
+          <NotebookTile
+            id={notebook.id}
+            title={notebook.title}
+            size={notebook.cover ? 'lg' : 'md'}
+            className={cn(
+              notebook.cover &&
+                'relative -mt-4 self-start shadow-[0_0_0_3px_var(--color-surface)] md:-mt-5',
+            )}
+          />
+          <div className={cn('min-w-40 flex-1', notebook.cover && 'pt-2.5')}>
+            <h1 className="truncate text-base font-semibold tracking-[-0.01em] md:text-[17px]">
+              {notebook.title}
+            </h1>
+            {notebook.description && (
+              <p className="mt-0.5 line-clamp-1 text-[12.5px] text-muted">{notebook.description}</p>
+            )}
+            <p className="mt-px truncate text-xs text-subtle">{meta}</p>
+          </div>
+          <div className={cn('flex items-center gap-1.5', notebook.cover && 'pt-2.5')}>
+            {!notebook.cover && (
+              <IconButton label="Adicionar capa" onClick={() => openCover(notebook)}>
+                <ImagePlus />
+              </IconButton>
+            )}
+            {!isMobile && !wide && (
+              <Button
+                size="sm"
+                variant="secondary"
+                aria-pressed={toolsOpen}
+                onClick={() => setToolsOpen((open) => !open)}
+                className={cn(toolsOpen && 'border-primary/40 bg-primary/12 text-primary-light')}
+              >
+                <Sparkles /> Ferramentas
+              </Button>
+            )}
+            <ButtonLink
+              to={flashcardsPath(notebook.id)}
+              variant="secondary"
+              size="icon-sm"
+              aria-label="Flashcards do caderno"
+              title="Flashcards do caderno"
+            >
+              <Layers />
+            </ButtonLink>
+            <IconButton label="Editar caderno" onClick={() => openEditNotebook(notebook)}>
+              <Pencil />
+            </IconButton>
+            <IconButton
+              label="Excluir caderno"
+              tone="danger"
+              onClick={() => openDeleteNotebook(notebook)}
+            >
+              <Trash2 />
+            </IconButton>
+          </div>
         </div>
       </header>
 

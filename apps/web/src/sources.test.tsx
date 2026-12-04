@@ -13,6 +13,7 @@ const NOTEBOOK: NotebookDto = {
   description: 'Células e organelas',
   sourceCount: 1,
   sourceTypes: ['pdf'],
+  cover: null,
   lastActivityAt: '2026-12-01T10:00:00.000Z',
   createdAt: '2026-12-01T10:00:00.000Z',
   updatedAt: '2026-12-01T10:00:00.000Z',

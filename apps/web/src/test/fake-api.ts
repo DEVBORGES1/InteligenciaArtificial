@@ -41,6 +41,8 @@ export function createFakeNotebooksApi(
   let attempts: AttemptResult[] = [];
   let sequence = 0;
   const pendingUploads = new Map<string, { size: number }>();
+  /** When true, the cover endpoints answer 503 (storage outage). */
+  let failCovers = false;
   const now = () => new Date(Date.UTC(2026, 11, 2, 12, 0, ++sequence)).toISOString();
 
   function newSource(notebookId: string, partial: Partial<SourceDto>): SourceDto {
@@ -581,6 +583,35 @@ export function createFakeNotebooksApi(
       }
     }
 
+    // Covers: a preset, a new position or removal (image uploads go through Storage).
+    const coverMatch = /\/notebooks\/([^/]+)\/cover$/.exec(url.pathname);
+    if (coverMatch) {
+      const existing = notebooks.find((notebook) => notebook.id === coverMatch[1]);
+      if (!existing) return notFound('Caderno');
+      if (failCovers) {
+        return json(503, {
+          error: { code: 'SERVICE_UNAVAILABLE', message: 'Armazenamento indisponível no momento.' },
+        });
+      }
+      let cover: NotebookDto['cover'] = null;
+      if (method === 'PUT') {
+        cover = {
+          type: 'preset',
+          preset: body.preset,
+          positionX: body.positionX ?? 50,
+          positionY: body.positionY ?? 50,
+        };
+      } else if (method === 'PATCH') {
+        if (!existing.cover) {
+          return json(409, { error: { code: 'CONFLICT', message: 'Este caderno não tem capa.' } });
+        }
+        cover = { ...existing.cover, positionX: body.positionX, positionY: body.positionY };
+      }
+      const updated = { ...existing, cover, updatedAt: now() };
+      notebooks = notebooks.map((notebook) => (notebook.id === existing.id ? updated : notebook));
+      return json(200, { data: updated });
+    }
+
     const match = /\/notebooks(?:\/([^/]+))?$/.exec(url.pathname);
     if (!match) throw new TypeError('Network disabled in tests');
 
@@ -594,6 +625,7 @@ export function createFakeNotebooksApi(
         description: body.description ?? null,
         sourceCount: 0,
         sourceTypes: [],
+        cover: null,
         lastActivityAt: at,
         createdAt: at,
         updatedAt: at,
@@ -630,6 +662,9 @@ export function createFakeNotebooksApi(
     },
     get conversations() {
       return conversations;
+    },
+    set failCovers(value: boolean) {
+      failCovers = value;
     },
   };
 }

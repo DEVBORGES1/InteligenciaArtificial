@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/create-app.js';
 import { notebooksRepository, type NotebookDto } from '../src/repositories/notebooks.repository.js';
 import { verifyAccessToken } from '../src/services/auth.service.js';
+import { coverService } from '../src/services/notebooks/cover.service.js';
 import { sourceStorage } from '../src/services/sources/storage.js';
 import { AppError } from '../src/utils/app-error.js';
 
@@ -13,6 +14,9 @@ vi.mock('../src/repositories/sources.repository.js', () => ({
 }));
 vi.mock('../src/services/sources/storage.js', () => ({
   sourceStorage: { removeQuietly: vi.fn(async () => undefined) },
+}));
+vi.mock('../src/services/notebooks/cover.service.js', () => ({
+  coverService: { removeAllFiles: vi.fn(async () => undefined) },
 }));
 vi.mock('../src/repositories/notebooks.repository.js', () => ({
   notebooksRepository: {
@@ -32,6 +36,7 @@ const NOTEBOOK: NotebookDto = {
   description: null,
   sourceCount: 0,
   sourceTypes: [],
+  cover: null,
   lastActivityAt: '2026-12-02T12:00:00.000Z',
   createdAt: '2026-12-02T12:00:00.000Z',
   updatedAt: '2026-12-02T12:00:00.000Z',
@@ -154,6 +159,10 @@ describe('notebooks API', () => {
     expect(vi.mocked(sourceStorage.removeQuietly)).toHaveBeenCalledWith(expect.anything(), [
       'u/n/s/file.pdf',
     ]);
+    expect(vi.mocked(coverService.removeAllFiles)).toHaveBeenCalledWith(
+      { db: expect.anything(), userId: USER.id },
+      ID,
+    );
   });
 
   it('returns 404 when deleting a missing notebook', async () => {
@@ -162,5 +171,6 @@ describe('notebooks API', () => {
     const res = await request(app).delete(`/api/v1/notebooks/${ID}`).set(auth);
 
     expect(res.status).toBe(404);
+    expect(vi.mocked(coverService.removeAllFiles)).not.toHaveBeenCalled();
   });
 });

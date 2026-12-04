@@ -1,5 +1,7 @@
 import { cn } from '@/lib/cn';
 import { notebookHue, notebookMonogram } from '@/lib/notebook-visual';
+import type { NotebookCover } from '@/types/domain';
+import { CoverImage } from '../covers/cover-image';
 
 const sizes = {
   xs: 'size-6 rounded-md text-[9.5px]',
@@ -8,19 +10,38 @@ const sizes = {
   lg: 'size-11 rounded-xl text-[13.5px]',
 };
 
-/** Colored monogram that identifies a notebook everywhere in the app. */
+/**
+ * Colored monogram that identifies a notebook everywhere in the app. With a
+ * `cover`, the tile shows a small crop of the cover image instead.
+ */
 export function NotebookTile({
   id,
   title,
   size = 'md',
+  cover,
   className,
 }: {
   id: string;
   title: string;
   size?: keyof typeof sizes;
+  cover?: NotebookCover | null;
   className?: string;
 }) {
   const hue = notebookHue(id);
+  if (cover) {
+    return (
+      <span
+        aria-hidden
+        className={cn(
+          'relative inline-flex shrink-0 overflow-hidden border border-white/10 bg-inset',
+          sizes[size],
+          className,
+        )}
+      >
+        <CoverImage cover={cover} notebookId={id} size="thumb" quiet />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden

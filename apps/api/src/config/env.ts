@@ -51,6 +51,10 @@ export const envSchema = z.object({
 
   MAX_UPLOAD_SIZE_MB: z.coerce.number().positive().max(100).default(20),
 
+  // Capas de cadernos: bucket público (imagens decorativas) e tamanho máximo do original.
+  COVER_STORAGE_BUCKET: z.string().min(1).default('notebook-covers'),
+  COVER_MAX_UPLOAD_MB: z.coerce.number().positive().max(20).default(5),
+
   // Busca semântica (RAG): trechos devolvidos e similaridade mínima (cosseno, 0–1).
   RAG_MATCH_COUNT: z.coerce.number().int().min(1).max(50).default(8),
   RAG_MIN_SIMILARITY: z.coerce.number().min(0).max(1).default(0.6),
